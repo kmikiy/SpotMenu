@@ -5,12 +5,12 @@ extension Notification.Name {
     static let contentModelDidUpdate = Notification.Name(
         "PlaybackModelDidUpdate"
     )
-    static let trackDetailsDidLoad = Notification.Name("SpotifyTrackDetailsDidLoad")
 }
 
 enum PlayerType {
     case spotify
     case appleMusic
+    case cider
 }
 
 enum LongFormTitleStyle: String, CaseIterable, Identifiable {
@@ -33,6 +33,7 @@ enum PreferredPlayer: String, CaseIterable, Identifiable {
     case automatic
     case spotify
     case appleMusic
+    case cider
 
     var id: String { rawValue }
 
@@ -41,6 +42,7 @@ enum PreferredPlayer: String, CaseIterable, Identifiable {
         case .automatic: return "Automatic"
         case .spotify: return "Spotify"
         case .appleMusic: return "Apple Music"
+        case .cider: return "Cider"
         }
     }
 }
@@ -67,8 +69,6 @@ struct PlaybackInfo {
     let image: Image?
     let isLiked: Bool?
     let longFormInfo: LongFormInfo?
-    /// Player volume in 0...100, nil if it could not be read.
-    let volume: Int?
 }
 
 protocol MusicPlayerController {
@@ -78,12 +78,12 @@ protocol MusicPlayerController {
     func skipBack()
     func updatePlaybackPosition(to seconds: Double)
     func openApp()
-    func toggleLiked(completion: @escaping () -> Void)
-    func likeTrack(completion: @escaping () -> Void)
-    func unlikeTrack(completion: @escaping () -> Void)
-    func setVolume(_ volume: Int)
+    func toggleLiked()
+    func likeTrack()
+    func unlikeTrack()
 }
 
+@MainActor
 class PlaybackModel: ObservableObject {
     @Published var imageURL: URL?
     @Published var image: Image? = nil
@@ -91,42 +91,35 @@ class PlaybackModel: ObservableObject {
     @Published var title: String = ""
     @Published var artist: String = ""
     @Published var totalTime: Double = 1
-    @Published var currentTime: Double = 0 {
-        didSet { currentTimeDate = Date() }
-    }
-    private(set) var currentTimeDate = Date()
+    @Published var currentTime: Double = 0
     @Published var playerType: PlayerType
     @Published var isLiked: Bool? = nil
-    /// True until the player has confirmed a change of `isLiked`.
-    @Published private(set) var isLikePending = false
     @Published var longFormInfo: LongFormInfo? = nil
-    /// Player volume in 0...100, nil when unavailable.
-    @Published var volume: Double? = nil
-
-    private var expectedIsPlaying: Bool?
 
     private let preferences: MusicPlayerPreferencesModel
-    var controller: MusicPlayerController
+    private var controller: MusicPlayerController?
     private var timer: Timer?
+    let cider: CiderSession
 
     private var cancellable: AnyCancellable?
 
-    // While the user adjusts volume, polled values (and polling itself, which
-    // blocks the main thread) are skipped so the slider doesn't jump or stutter.
-    private var ignorePolledVolumeUntil = Date.distantPast
-    private var lastSentVolume: Int?
-    private var volumeBeforeMute: Double = 50
-
     var playerIconName: String {
-        return playerType == .appleMusic ? "AppleMusicIcon" : "SpotifyIcon"
+        switch playerType {
+        case .appleMusic: return "AppleMusicIcon"
+        case .spotify: return "SpotifyIcon"
+        case .cider: return ""
+        }
     }
 
     var isLikingImplemented: Bool {
         return playerType == .spotify
     }
 
+    var canSeek: Bool { playerType != .cider }
+
     init(preferences: MusicPlayerPreferencesModel) {
         self.preferences = preferences
+        self.cider = CiderSession(preferences: preferences)
 
         let (controller, type) = Self.selectController(
             for: preferences.preferredMusicApp,
@@ -135,33 +128,11 @@ class PlaybackModel: ObservableObject {
         self.controller = controller
         self.playerType = type
 
-        fetchInfo()
-        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
-            guard Date() >= self.ignorePolledVolumeUntil else { return }
-            self.fetchInfo()
+        cider.onPlayback = { [weak self] info, trackChanged in
+            guard let self, self.playerType == .cider else { return }
+            self.apply(info, trackChanged: trackChanged)
         }
-
-        // Both players announce play, pause and track changes whatever caused
-        // them (media keys, headphones, their own window), so don't wait for
-        // the timer.
-        for name in [
-            "com.spotify.client.PlaybackStateChanged",
-            "com.apple.Music.playerInfo",
-        ] {
-            DistributedNotificationCenter.default().addObserver(
-                forName: Notification.Name(name),
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                self?.fetchInfo()
-            }
-        }
-
-        NotificationCenter.default.addObserver(
-            forName: .trackDetailsDidLoad, object: nil, queue: .main
-        ) { [weak self] _ in
-            self?.fetchInfo()
-        }
+        startSelectedPlayer()
 
         cancellable = preferences.$preferredMusicApp
             .removeDuplicates()
@@ -170,56 +141,64 @@ class PlaybackModel: ObservableObject {
             }
     }
 
-    /// An example song, for pictures of the popover. It never asks a player.
-    init(example image: Image, preferences: MusicPlayerPreferencesModel) {
-        self.preferences = preferences
-        controller = SpotifyController(preferences: preferences)
-        playerType = .spotify
-        self.image = image
-        title = "Golden Hour"
-        artist = "The Evening Lights"
-        isPlaying = true
-        totalTime = 214
-        currentTime = 83
-        isLiked = true
-        volume = 70
-    }
-
     func switchPlayer(to newPreference: PreferredPlayer) {
+        timer?.invalidate()
+        timer = nil
+        cider.stop()
         let (newController, newType) = Self.selectController(
             for: newPreference,
             preferences: preferences
         )
         controller = newController
         playerType = newType
-        fetchInfo()
+        startSelectedPlayer()
+    }
+
+    private func startSelectedPlayer() {
+        if playerType == .cider {
+            reset()
+            cider.start()
+        } else {
+            fetchInfo()
+            timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.fetchInfo() }
+            }
+        }
     }
 
     private static func selectController(
         for preference: PreferredPlayer,
         preferences: MusicPlayerPreferencesModel
     ) -> (
-        MusicPlayerController, PlayerType
+        MusicPlayerController?, PlayerType
     ) {
         let spotifyInstalled = isAppInstalled("com.spotify.client")
         let appleMusicInstalled = isAppInstalled("com.apple.Music")
+        let ciderInstalled = isAppInstalled("sh.cider.genten.mac")
         let spotifyRunning = isAppRunning("com.spotify.client")
         let appleMusicRunning = isAppRunning("com.apple.Music")
+        let ciderRunning = isAppRunning("sh.cider.genten.mac")
 
         switch preference {
         case .appleMusic:
             return (AppleMusicController(), .appleMusic)
         case .spotify:
             return (SpotifyController(preferences: preferences), .spotify)
+        case .cider:
+            return (nil, .cider)
         case .automatic:
             if spotifyRunning {
                 return (SpotifyController(preferences: preferences), .spotify)
             } else if appleMusicRunning {
                 return (AppleMusicController(), .appleMusic)
+            } else if ciderRunning {
+                return (nil, .cider)
             } else if spotifyInstalled {
                 return (SpotifyController(preferences: preferences), .spotify)
             } else if appleMusicInstalled {
                 return (AppleMusicController(), .appleMusic)
+            } else if ciderInstalled {
+                return (nil, .cider)
             } else {
                 return (SpotifyController(preferences: preferences), .spotify)
             }
@@ -239,142 +218,110 @@ class PlaybackModel: ObservableObject {
     }
 
     func fetchInfo() {
-        // A like that is confirmed while we read makes the answer outdated
-        let mayBeOutdated = isLikePending
-        guard let info = controller.fetchNowPlayingInfo() else {
+        if playerType == .cider {
+            cider.refresh()
+            return
+        }
+        guard let info = controller?.fetchNowPlayingInfo() else {
             reset()
             return
         }
 
+        apply(info)
+    }
+
+    private func apply(_ info: PlaybackInfo?, trackChanged: Bool = true) {
+        guard let info else { reset(); return }
         let displayText = computeDisplayText(from: info)
 
-        DispatchQueue.main.async {
-            self.title = displayText.title
-            self.artist = displayText.artist
-            self.isPlaying = self.expectedIsPlaying ?? info.isPlaying
-            self.imageURL = info.imageURL
-            self.totalTime = info.totalTime
-            self.currentTime = info.currentTime
-            self.image = info.image
-            if !mayBeOutdated, !self.isLikePending {
-                self.isLiked = info.isLiked
-            }
-            self.longFormInfo = info.longFormInfo
-            if Date() >= self.ignorePolledVolumeUntil {
-                self.volume = info.volume.map(Double.init)
-                // Not while dragging, so that dragging to 0 can be undone, too.
-                if let volume = self.volume { self.rememberVolume(volume) }
-                self.lastSentVolume = nil
-            }
-
-            NotificationCenter.default.post(
-                name: .contentModelDidUpdate,
-                object: nil
-            )
-        }
+        title = displayText.title
+        artist = displayText.artist
+        isPlaying = info.isPlaying
+        if trackChanged { imageURL = info.imageURL }
+        totalTime = info.totalTime
+        currentTime = info.currentTime
+        image = info.image
+        isLiked = info.isLiked
+        longFormInfo = info.longFormInfo
+        notifyModelUpdate()
     }
 
     func togglePlayPause() {
-        // Assume it works, so the buttons react immediately
-        if isPlaying {
-            currentTime += Date().timeIntervalSince(currentTimeDate)
-        } else {
-            currentTimeDate = Date()
+        if playerType == .cider { cider.control(.toggle); return }
+        // Execute the command first
+        controller?.togglePlayPause()
+        
+        // Small delay to allow the music player to process, then update UI
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            self.isPlaying.toggle()
+            self.notifyModelUpdate()
         }
-        isPlaying.toggle()
-        notifyModelUpdate()
-
-        // The player needs a moment, and reports its old state until then
-        let expected = isPlaying
-        expectedIsPlaying = expected
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            guard self.expectedIsPlaying == expected else { return }
-            self.expectedIsPlaying = nil
-            self.fetchInfo()
-        }
-
-        DispatchQueue.main.async {
-            self.controller.togglePlayPause()
-        }
+        
+        delayedFetch()
     }
 
     func skipForward() {
-        controller.skipForward()
+        if playerType == .cider { cider.control(.next); return }
+        controller?.skipForward()
         delayedFetch()
     }
 
     func skipBack() {
-        controller.skipBack()
+        if playerType == .cider { cider.control(.previous); return }
+        controller?.skipBack()
         delayedFetch()
     }
 
     func toggleLiked() {
-        switch isLiked {
-        case true?: unlikeTrack()
-        case false?: likeTrack()
-        case nil: changeLiked(to: nil, with: controller.toggleLiked)
+        guard isLikingImplemented else { return }
+        let previousLikeStatus = self.isLiked
+
+        // Immediately update like status for UI responsiveness
+        if let previous = previousLikeStatus {
+            isLiked = !previous
         }
+        
+        // Send notification to update status bar immediately
+        notifyModelUpdate()
+
+        controller?.toggleLiked()
+        delayedFetch()
     }
 
     func likeTrack() {
-        changeLiked(to: true, with: controller.likeTrack)
+        guard isLikingImplemented else { return }
+        // Immediately update like status for UI responsiveness
+        isLiked = true
+        
+        // Send notification to update status bar immediately
+        notifyModelUpdate()
+        
+        controller?.likeTrack()
     }
 
     func unlikeTrack() {
-        changeLiked(to: false, with: controller.unlikeTrack)
-    }
-
-    private func changeLiked(
-        to newValue: Bool?,
-        with request: (@escaping () -> Void) -> Void
-    ) {
-        guard !isLikePending else { return }
-
+        guard isLikingImplemented else { return }
         // Immediately update like status for UI responsiveness
-        isLiked = newValue
-        isLikePending = true
+        isLiked = false
+        
+        // Send notification to update status bar immediately
         notifyModelUpdate()
-
-        request { [weak self] in
-            self?.isLikePending = false
-            self?.fetchInfo()
-        }
+        
+        controller?.unlikeTrack()
     }
 
     func updatePlaybackPosition(to seconds: Double) {
-        controller.updatePlaybackPosition(to: seconds)
+        guard canSeek else { return }
+        controller?.updatePlaybackPosition(to: seconds)
         self.currentTime = seconds
     }
 
     func openMusicApp() {
-        controller.openApp()
-    }
-
-    func setVolume(_ newValue: Double) {
-        let clamped = min(max(newValue, 0), 100)
-        volume = clamped
-        ignorePolledVolumeUntil = Date().addingTimeInterval(1.5)
-
-        // Slider ticks map to the same integer many times; send only changes.
-        let rounded = Int(clamped.rounded())
-        guard rounded != lastSentVolume else { return }
-        lastSentVolume = rounded
-        controller.setVolume(rounded)
-    }
-
-    /// Spotify often reports one less than it was set to, which would add up.
-    private func rememberVolume(_ volume: Double) {
-        if volume > 0, abs(volume - volumeBeforeMute) > 1 { volumeBeforeMute = volume }
-    }
-
-    func toggleMute() {
-        guard let current = volume else { return }
-        if current > 0 {
-            rememberVolume(current)
-            setVolume(0)
-        } else {
-            setVolume(volumeBeforeMute)
+        if playerType == .cider {
+            openApp(bundleIdentifier: "sh.cider.genten.mac")
+            return
         }
+        controller?.openApp()
     }
 
     private func delayedFetch() {
@@ -391,17 +338,16 @@ class PlaybackModel: ObservableObject {
     }
 
     private func reset() {
-        DispatchQueue.main.async {
-            self.title = ""
-            self.artist = ""
-            self.isPlaying = false
-            self.imageURL = nil
-            self.currentTime = 0
-            self.totalTime = 1
-            self.image = nil
-            self.longFormInfo = nil
-            self.volume = nil
-        }
+        title = ""
+        artist = ""
+        isPlaying = false
+        imageURL = nil
+        currentTime = 0
+        totalTime = 1
+        image = nil
+        longFormInfo = nil
+        isLiked = nil
+        notifyModelUpdate()
     }
 
     private func computeDisplayText(from info: PlaybackInfo)
