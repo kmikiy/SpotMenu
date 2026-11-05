@@ -21,8 +21,13 @@ struct MusicPlayerPreferencesView: View {
                 }
             } footer: {
                 Text(
-                    "\"Automatic\" selects a running player first, then an installed player. Priority is Spotify, Apple Music, then Cider."
+                    "\"Automatic\" selects a running player first, then an installed player. Priority is Spotifast, Spotify, Apple Music, then Cider."
                 )
+            }
+
+            if model.preferredMusicApp == .automatic || model.preferredMusicApp == .spotifast {
+                SpotifastPreferencesSection(spotifast: playbackModel.spotifast,
+                                            isActive: playbackModel.playerType == .spotifast)
             }
 
             if model.preferredMusicApp == .automatic || model.preferredMusicApp == .cider {
@@ -190,6 +195,26 @@ struct MusicPlayerPreferencesView: View {
             return result ? .green : .red
         } else {
             return .gray
+        }
+    }
+}
+
+private struct SpotifastPreferencesSection: View {
+    @ObservedObject var spotifast: SpotifastSession
+    let isActive: Bool
+
+    var body: some View {
+        Section("Spotifast") {
+            Text("Keep Spotifast 0.17.1 or later open. Playback and liking use your existing Spotifast sign-in.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if isActive, let message = spotifast.statusMessage {
+                Text(message).font(.caption).foregroundStyle(.secondary)
+            }
+            HStack {
+                Button("Open Spotifast") { openApp(bundleIdentifier: "rocks.spotifast.Spotifast") }
+                if isActive { Button("Retry Connection") { spotifast.refresh() } }
+            }
         }
     }
 }

@@ -14,6 +14,9 @@
 		64A11A01000000000000000A /* SpotMenuLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 64A11A010000000000000001 /* SpotMenuLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		64C1DE0012F000000000001 /* SocketIO in Frameworks */ = {isa = PBXBuildFile; productRef = 64C1DE0012F000000000002 /* SocketIO */; };
 		64SPARKLE012F00000000001 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 64SPARKLE012F00000000002 /* Sparkle */; };
+		A50000000000000000000007 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000000000000000000004; };
+		A50000000000000000000008 /* SpotifastBridgeProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50000000000000000000006; };
+		A50000000000000000000009 /* SpotifastBridge.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = A50000000000000000000002; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -31,6 +34,7 @@
 			remoteGlobalIDString = 648170E72DFF5D2B002F5F05;
 			remoteInfo = SpotMenu;
 		};
+		A50000000000000000000011 = {isa = PBXContainerItemProxy; containerPortal = 648170E02DFF5D2B002F5F05; proxyType = 1; remoteGlobalIDString = A50000000000000000000001; remoteInfo = SpotifastBridge; };
 		64A11A01000000000000000B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 648170E02DFF5D2B002F5F05 /* Project object */;
@@ -52,6 +56,7 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A5000000000000000000000C /* Embed XPC Services */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = "$(CONTENTS_FOLDER_PATH)/XPCServices"; dstSubfolderSpec = 16; files = (A50000000000000000000009, ); name = "Embed XPC Services"; runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -62,6 +67,10 @@
 		648170F62DFF5D2D002F5F05 /* SpotMenuTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpotMenuTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		648171002DFF5D2D002F5F05 /* SpotMenuUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpotMenuUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		64A11A010000000000000001 /* SpotMenuLiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SpotMenuLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A50000000000000000000002 /* SpotifastBridge.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; path = SpotifastBridge.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
+		A50000000000000000000004 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		A50000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A50000000000000000000006 /* SpotifastBridgeProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotMenu/Playback/SpotifastBridgeProtocol.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -150,6 +159,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A5000000000000000000000B = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -157,6 +167,7 @@
 			isa = PBXGroup;
 			children = (
 				64134C332E05AF1E00EB3AE3 /* ISSUE_TEMPLATE.md */,
+				A50000000000000000000003 /* SpotifastBridge */,
 				64134C2F2E05AF0E00EB3AE3 /* README.md */,
 				64134C312E05AF1800EB3AE3 /* LICENSE */,
 				648170EA2DFF5D2B002F5F05 /* SpotMenu */,
@@ -170,6 +181,7 @@
 		648170E92DFF5D2B002F5F05 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				A50000000000000000000002 /* SpotifastBridge.xpc */,
 				648170E82DFF5D2B002F5F05 /* SpotMenu.app */,
 				648170F62DFF5D2D002F5F05 /* SpotMenuTests.xctest */,
 				648171002DFF5D2D002F5F05 /* SpotMenuUITests.xctest */,
@@ -178,6 +190,7 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		A50000000000000000000003 /* SpotifastBridge */ = {isa = PBXGroup; children = (A50000000000000000000004, A50000000000000000000005, A50000000000000000000006, ); path = SpotifastBridge; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -189,12 +202,14 @@
 				648170E52DFF5D2B002F5F05 /* Frameworks */,
 				648170E62DFF5D2B002F5F05 /* Resources */,
 				64A11A010000000000000009 /* Embed Foundation Extensions */,
+				A5000000000000000000000C /* Embed XPC Services */,
 				6495B63B2EFBDC350015E63B /* ShellScript */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				64A11A01000000000000000C /* PBXTargetDependency */,
+				A50000000000000000000010,
 			);
 			fileSystemSynchronizedGroups = (
 				648170EA2DFF5D2B002F5F05 /* SpotMenu */,
@@ -278,6 +293,17 @@
 			productReference = 64A11A010000000000000001 /* SpotMenuLiveActivity.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A50000000000000000000001 /* SpotifastBridge */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A5000000000000000000000D;
+			buildPhases = (A5000000000000000000000A, A5000000000000000000000B, );
+			buildRules = ();
+			dependencies = ();
+			name = SpotifastBridge;
+			productName = SpotifastBridge;
+			productReference = A50000000000000000000002;
+			productType = "com.apple.product-type.xpc-service";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -320,6 +346,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				A50000000000000000000001 /* SpotifastBridge */,
 				648170E72DFF5D2B002F5F05 /* SpotMenu */,
 				648170F52DFF5D2D002F5F05 /* SpotMenuTests */,
 				648170FF2DFF5D2D002F5F05 /* SpotMenuUITests */,
@@ -431,6 +458,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A5000000000000000000000A = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A50000000000000000000007, A50000000000000000000008, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -449,6 +477,7 @@
 			target = 64A11A010000000000000002 /* SpotMenuLiveActivity */;
 			targetProxy = 64A11A01000000000000000B /* PBXContainerItemProxy */;
 		};
+		A50000000000000000000010 = {isa = PBXTargetDependency; target = A50000000000000000000001; targetProxy = A50000000000000000000011; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -718,6 +747,22 @@
 			};
 			name = Debug;
 		};
+		A5000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SpotifastBridge/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.github.kmikiy.SpotMenu.SpotifastBridge;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
 		64A11A01000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -740,6 +785,22 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A5000000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SpotifastBridge/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.github.kmikiy.SpotMenu.SpotifastBridge;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -792,6 +853,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A5000000000000000000000D = {isa = XCConfigurationList; buildConfigurations = (A5000000000000000000000E, A5000000000000000000000F, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
