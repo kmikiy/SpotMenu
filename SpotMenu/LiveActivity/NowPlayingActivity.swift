@@ -88,8 +88,10 @@ struct LiveActivityLine {
     func usedWidth(_ text: String, scrolls: Bool) -> CGFloat {
         if fits(text) { return textWidth(text) }
         if scrolls { return width }
-        let line = { CTLineCreateWithAttributedString(
-            NSAttributedString(string: $0, attributes: [.font: font])) }
+        let line = {
+            CTLineCreateWithAttributedString(
+                NSAttributedString(string: $0, attributes: [.font: font]))
+        }
         guard let cut = CTLineCreateTruncatedLine(line(text), width, .end, line("…"))
         else { return width }
         return min(ceil(CTLineGetTypographicBounds(cut, nil, nil, nil)), width)
@@ -103,7 +105,8 @@ struct LiveActivityLine {
     /// The system limits animations to 2 seconds, so slow scrolling takes several.
     static func scrollSteps(pill: [String], card: [String]) -> Int {
         let lines = Array(zip([pillTop, pillBottom], pill)) + zip([cardTop, cardBottom], card)
-        let laps = lines
+        let laps =
+            lines
             .filter { !$0.fits($1) }
             .map { $0.lap($1) }
         return Int(((laps.max() ?? 0) / 80).rounded(.up))

@@ -75,7 +75,8 @@ class StatusItemModel: ObservableObject {
         let artistText = displayOptions.showArtist ? artist : nil
         let titleText = displayOptions.showTitle ? title : nil
 
-        let label = (displayOptions.showTitleFirst
+        let label =
+            (displayOptions.showTitleFirst
             ? [titleText, artistText] : [artistText, titleText])
             .compactMap { $0 }
             .joined(

@@ -26,13 +26,15 @@ struct MusicPlayerPreferencesView: View {
             }
 
             if model.preferredMusicApp == .automatic || model.preferredMusicApp == .spotifast {
-                SpotifastPreferencesSection(spotifast: playbackModel.spotifast,
-                                            isActive: playbackModel.playerType == .spotifast)
+                SpotifastPreferencesSection(
+                    spotifast: playbackModel.spotifast,
+                    isActive: playbackModel.playerType == .spotifast)
             }
 
             if model.preferredMusicApp == .automatic || model.preferredMusicApp == .cider {
-                CiderPreferencesSection(model: model, cider: playbackModel.cider,
-                                        isActive: playbackModel.playerType == .cider)
+                CiderPreferencesSection(
+                    model: model, cider: playbackModel.cider,
+                    isActive: playbackModel.playerType == .cider)
             }
 
             if model.preferredMusicApp == .automatic || model.preferredMusicApp == .spotify {
@@ -254,12 +256,12 @@ private struct CiderPreferencesSection: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Live playback updates are unavailable", systemImage: "exclamationmark.triangle")
                     Text(
-                        "In Cider, open Settings → Connections → External Applications " +
-                        "and enable WebSockets API. SpotMenu checks playback about every " +
-                        "two seconds until live updates return."
+                        "In Cider, open Settings → Connections → External Applications "
+                            + "and enable WebSockets API. SpotMenu checks playback about every "
+                            + "two seconds until live updates return."
                     )
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                     HStack {
                         Button("Open Cider") { openApp(bundleIdentifier: "sh.cider.genten.mac") }
                         Button("Check Again") { cider.reconnect() }
@@ -281,8 +283,8 @@ private struct CiderPreferencesSection: View {
                 Button(isActive && cider.connection == .connected ? "Reauthorize in Cider" : "Authorize in Cider") {
                     cider.authorize()
                 }
-                    .help("SpotMenu stores Cider's playback and library token in macOS Keychain.")
-                    .disabled(cider.authorizationBusy)
+                .help("SpotMenu stores Cider's playback and library token in macOS Keychain.")
+                .disabled(cider.authorizationBusy)
                 if cider.authorizationBusy { ProgressView().controlSize(.small) }
                 if isActive { Button("Retry Connection") { cider.reconnect() } }
             }
