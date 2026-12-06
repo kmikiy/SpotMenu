@@ -67,6 +67,8 @@ struct PlaybackInfo {
     let image: Image?
     let isLiked: Bool?
     let longFormInfo: LongFormInfo?
+    /// Player volume in 0...100, nil if it could not be read.
+    let volume: Int?
 }
 
 protocol MusicPlayerController {
@@ -79,6 +81,7 @@ protocol MusicPlayerController {
     func toggleLiked(completion: @escaping () -> Void)
     func likeTrack(completion: @escaping () -> Void)
     func unlikeTrack(completion: @escaping () -> Void)
+    func setVolume(_ volume: Int)
 }
 
 class PlaybackModel: ObservableObject {
@@ -97,6 +100,8 @@ class PlaybackModel: ObservableObject {
     /// True until the player has confirmed a change of `isLiked`.
     @Published private(set) var isLikePending = false
     @Published var longFormInfo: LongFormInfo? = nil
+    /// Player volume in 0...100, nil when unavailable.
+    @Published var volume: Double? = nil
 
     private var expectedIsPlaying: Bool?
 
@@ -105,6 +110,12 @@ class PlaybackModel: ObservableObject {
     private var timer: Timer?
 
     private var cancellable: AnyCancellable?
+
+    // While the user adjusts volume, polled values (and polling itself, which
+    // blocks the main thread) are skipped so the slider doesn't jump or stutter.
+    private var ignorePolledVolumeUntil = Date.distantPast
+    private var lastSentVolume: Int?
+    private var volumeBeforeMute: Double = 50
 
     var playerIconName: String {
         return playerType == .appleMusic ? "AppleMusicIcon" : "SpotifyIcon"
@@ -126,6 +137,7 @@ class PlaybackModel: ObservableObject {
 
         fetchInfo()
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
+            guard Date() >= self.ignorePolledVolumeUntil else { return }
             self.fetchInfo()
         }
 
@@ -233,6 +245,10 @@ class PlaybackModel: ObservableObject {
                 self.isLiked = info.isLiked
             }
             self.longFormInfo = info.longFormInfo
+            if Date() >= self.ignorePolledVolumeUntil {
+                self.volume = info.volume.map(Double.init)
+                self.lastSentVolume = nil
+            }
 
             NotificationCenter.default.post(
                 name: .contentModelDidUpdate,
@@ -313,6 +329,28 @@ class PlaybackModel: ObservableObject {
         controller.openApp()
     }
 
+    func setVolume(_ newValue: Double) {
+        let clamped = min(max(newValue, 0), 100)
+        volume = clamped
+        ignorePolledVolumeUntil = Date().addingTimeInterval(1.5)
+
+        // Slider ticks map to the same integer many times; send only changes.
+        let rounded = Int(clamped.rounded())
+        guard rounded != lastSentVolume else { return }
+        lastSentVolume = rounded
+        controller.setVolume(rounded)
+    }
+
+    func toggleMute() {
+        guard let current = volume else { return }
+        if current > 0 {
+            volumeBeforeMute = current
+            setVolume(0)
+        } else {
+            setVolume(volumeBeforeMute > 0 ? volumeBeforeMute : 50)
+        }
+    }
+
     private func delayedFetch() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
             self.fetchInfo()
@@ -336,6 +374,7 @@ class PlaybackModel: ObservableObject {
             self.totalTime = 1
             self.image = nil
             self.longFormInfo = nil
+            self.volume = nil
         }
     }
 
