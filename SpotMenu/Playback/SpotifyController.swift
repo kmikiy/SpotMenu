@@ -27,7 +27,8 @@ class SpotifyController: MusicPlayerController {
                         set currentSec to player position
                         set isPlayingState to (player state is playing)
                         set trackId to id of current track
-                        return trackName & "|||SEP|||" & artistName & "|||SEP|||" & artworkUrl & "|||SEP|||" & durationSec & "|||SEP|||" & currentSec & "|||SEP|||" & isPlayingState & "|||SEP|||" & trackId & "|||SEP|||" & albumName
+                        set volumeLevel to sound volume
+                        return trackName & "|||SEP|||" & artistName & "|||SEP|||" & artworkUrl & "|||SEP|||" & durationSec & "|||SEP|||" & currentSec & "|||SEP|||" & isPlayingState & "|||SEP|||" & trackId & "|||SEP|||" & albumName & "|||SEP|||" & volumeLevel
                     else
                         return "NOT_RUNNING"
                     end if
@@ -40,7 +41,7 @@ class SpotifyController: MusicPlayerController {
         }
 
         let parts = output.components(separatedBy: "|||SEP|||")
-        guard parts.count == 8 else { return nil }
+        guard parts.count == 9 else { return nil }
 
         let title = parts[0]
         let artist = parts[1]
@@ -52,6 +53,9 @@ class SpotifyController: MusicPlayerController {
             parts[5].trimmingCharacters(in: .whitespacesAndNewlines) == "true"
         let trackURI = parts[6].trimmingCharacters(in: .whitespacesAndNewlines)
         let album = parts[7]
+        let volume = Int(
+            parts[8].trimmingCharacters(in: .whitespacesAndNewlines)
+        )
         let trackComponents = trackURI.components(separatedBy: ":")
         let trackID = trackComponents.last
         let trackType = trackComponents.count > 1 ? trackComponents[1] : nil
@@ -118,7 +122,8 @@ class SpotifyController: MusicPlayerController {
             currentTime: min(currentTime, totalTime),
             image: nil,
             isLiked: isLikedResult,
-            longFormInfo: longFormInfo
+            longFormInfo: longFormInfo,
+            volume: volume
         )
     }
 
@@ -143,6 +148,13 @@ class SpotifyController: MusicPlayerController {
 
     func openApp() {
         SpotMenu.openApp(bundleIdentifier: "com.spotify.client")
+    }
+
+    func setVolume(_ volume: Int) {
+        VolumeEventSender.shared.setVolume(
+            volume,
+            bundleIdentifier: "com.spotify.client"
+        )
     }
 
     func toggleLiked() {
