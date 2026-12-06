@@ -12,6 +12,7 @@ A minimalist menu bar utility that displays your currently playing track with pl
 
 - **Menu Bar Integration** — View artist and song title directly in your menu bar
 - **Playback Controls** — Hover overlay with play/pause, skip, and album art
+- **Volume Control** — Hover the speaker icon for a volume slider, click it to mute
 - **Keyboard Shortcuts** — Global hotkeys for playback control
 - **Track Liking** — Like/unlike tracks via Spotify Web API (Spotify only)
 - **Compact View** — Toggle between full and compact display modes
