@@ -150,6 +150,19 @@ struct PlaybackView: View {
 
             HStack(alignment: .center) {
 
+                if preferences.showVolumeControl, model.volume != nil {
+                    VolumeControl(
+                        volume: Binding(
+                            get: { model.volume ?? 0 },
+                            set: { model.setVolume($0) }
+                        ),
+                        foregroundColor: preferences.foregroundColor.color,
+                        popupColorScheme: preferences.foregroundColor == .white
+                            ? .dark : .light,
+                        onToggleMute: model.toggleMute
+                    )
+                }
+
                 Text(
                     formatTime(
                         model.currentTime,
@@ -223,6 +236,7 @@ struct PlaybackView: View {
             }
             .padding(.horizontal)
             .padding(.bottom, 16)
+            .zIndex(1)  // keep the volume popup above the controls
 
         }
         .padding(.horizontal)

@@ -67,6 +67,18 @@ struct PlaybackAppearancePreferencesView: View {
 
                 Form {
                     Section {
+                        Toggle("Show Volume Control", isOn: $model.showVolumeControl)
+                    } header: {
+                        Text("Controls")
+                    } footer: {
+                        Text("Show a speaker icon in the playback window to adjust the player's volume.")
+                    }
+                }
+                .formStyle(.grouped)
+                .scrollContentBackground(.hidden)
+
+                Form {
+                    Section {
                         HStack {
                             Spacer()
                             PlaybackView(

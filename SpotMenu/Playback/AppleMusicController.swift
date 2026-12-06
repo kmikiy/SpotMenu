@@ -16,7 +16,8 @@ class AppleMusicController: MusicPlayerController {
                         set durationSec to duration of current track
                         set currentSec to player position
                         set isPlayingState to (player state is playing)
-                        return trackName & \"|||SEP|||\" & artistName & \"|||SEP|||\" & durationSec & \"|||SEP|||\" & currentSec & \"|||SEP|||\" & isPlayingState
+                        set volumeLevel to sound volume
+                        return trackName & \"|||SEP|||\" & artistName & \"|||SEP|||\" & durationSec & \"|||SEP|||\" & currentSec & \"|||SEP|||\" & isPlayingState & \"|||SEP|||\" & volumeLevel
                     else
                         return \"NOT_RUNNING\"
                     end if
@@ -29,7 +30,7 @@ class AppleMusicController: MusicPlayerController {
         }
 
         let parts = output.components(separatedBy: "|||SEP|||")
-        if parts.count == 5 {
+        if parts.count == 6 {
             let artist = parts[1]
             let title = parts[0]
             let totalTime =
@@ -39,6 +40,9 @@ class AppleMusicController: MusicPlayerController {
             let isPlaying =
                 parts[4].trimmingCharacters(in: .whitespacesAndNewlines)
                 == "true"
+            let volume = Int(
+                parts[5].trimmingCharacters(in: .whitespacesAndNewlines)
+            )
 
             if artist != lastArtist || title != lastTitle {
                 lastImage = getCurrentTrackArtwork()
@@ -55,7 +59,8 @@ class AppleMusicController: MusicPlayerController {
                 currentTime: currentTime,
                 image: lastImage != nil ? Image(nsImage: lastImage!) : nil,
                 isLiked: nil,
-                longFormInfo: nil
+                longFormInfo: nil,
+                volume: volume
             )
         }
 
@@ -106,6 +111,13 @@ class AppleMusicController: MusicPlayerController {
 
     func openApp() {
         SpotMenu.openApp(bundleIdentifier: "com.apple.Music")
+    }
+
+    func setVolume(_ volume: Int) {
+        VolumeEventSender.shared.setVolume(
+            volume,
+            bundleIdentifier: "com.apple.Music"
+        )
     }
 
     func toggleLiked() {

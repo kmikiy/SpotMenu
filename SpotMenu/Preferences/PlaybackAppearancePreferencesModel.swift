@@ -53,6 +53,15 @@ class PlaybackAppearancePreferencesModel: ObservableObject {
         }
     }
 
+    @Published var showVolumeControl: Bool {
+        didSet {
+            UserDefaults.standard.set(
+                showVolumeControl,
+                forKey: "playback.showVolumeControl"
+            )
+        }
+    }
+
     enum ForegroundColorOption: String, CaseIterable, Identifiable {
         case white, black
         var id: String { rawValue }
@@ -91,5 +100,8 @@ class PlaybackAppearancePreferencesModel: ObservableObject {
             ?? 0.3
         likingEnabled =
             defaults.object(forKey: "playback.likingEnabled") as? Bool ?? true
+        showVolumeControl =
+            defaults.object(forKey: "playback.showVolumeControl") as? Bool
+            ?? true
     }
 }
