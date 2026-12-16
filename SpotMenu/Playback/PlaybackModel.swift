@@ -101,7 +101,7 @@ class PlaybackModel: ObservableObject {
     private var expectedIsPlaying: Bool?
 
     private let preferences: MusicPlayerPreferencesModel
-    private var controller: MusicPlayerController
+    var controller: MusicPlayerController
     private var timer: Timer?
 
     private var cancellable: AnyCancellable?
@@ -212,6 +212,8 @@ class PlaybackModel: ObservableObject {
     }
 
     func fetchInfo() {
+        // A like that is confirmed while we read makes the answer outdated
+        let mayBeOutdated = isLikePending
         guard let info = controller.fetchNowPlayingInfo() else {
             reset()
             return
@@ -227,7 +229,9 @@ class PlaybackModel: ObservableObject {
             self.totalTime = info.totalTime
             self.currentTime = info.currentTime
             self.image = info.image
-            if !self.isLikePending { self.isLiked = info.isLiked }
+            if !mayBeOutdated, !self.isLikePending {
+                self.isLiked = info.isLiked
+            }
             self.longFormInfo = info.longFormInfo
 
             NotificationCenter.default.post(
