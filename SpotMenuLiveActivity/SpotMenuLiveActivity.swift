@@ -275,21 +275,26 @@ private struct PlayerCard: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
-                Link(destination: URL(string: "com.github.kmikiy.spotmenu://player")!) {
-                    HStack(spacing: 14) {
-                        Artwork(artwork: state.artwork, size: 68, turnsIn3D: true)
-                            .scaleEffect(state.isPlaying ? 1 : 0.8)
-                            .opacity(state.isPlaying ? 1 : 0.6)
-                        VStack(alignment: .leading, spacing: 2) {
-                            ScrollingText(state.title, .cardTitle, state, scrolls: state.scrollsCardText)
-                            ScrollingText(state.artist, .cardArtist, state, scrolls: state.scrollsCardText)
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(width: LiveActivityLine.cardTitle.width, alignment: .leading)
+                HStack(spacing: 14) {
+                    Artwork(artwork: state.artwork, size: 68, turnsIn3D: true)
+                        .scaleEffect(state.isPlaying ? 1 : 0.8)
+                        .opacity(state.isPlaying ? 1 : 0.6)
+                    VStack(alignment: .leading, spacing: 2) {
+                        ScrollingText(state.title, .cardTitle, state, scrolls: state.scrollsCardText)
+                        ScrollingText(state.artist, .cardArtist, state, scrolls: state.scrollsCardText)
+                            .foregroundStyle(.secondary)
                     }
-                    .contentShape(Rectangle())
+                    .frame(width: LiveActivityLine.cardTitle.width, alignment: .leading)
                 }
-                .buttonStyle(.plain)
+                .allowsHitTesting(false)
+                .overlay {
+                    // On top, because the turning artwork would swallow the clicks.
+                    Link(destination: URL(string: "com.github.kmikiy.spotmenu://player")!) {
+                        Color.clear.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Open Player")
+                }
                 Waveform(
                     state: state, animates: state.animatesCardWaveform,
                     bars: 4, barWidth: 4, gap: 3, height: 26)
