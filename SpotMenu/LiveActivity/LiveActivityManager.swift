@@ -44,6 +44,7 @@ final class LiveActivityManager {
     private var isStarting = false
     private var startFailed = false
     private var dismissed = false
+    private var playedAt = Date.distantPast
 
     /// True when the regular menu bar item has to stand in for the activity.
     var needsFallback: Bool {
@@ -58,7 +59,11 @@ final class LiveActivityManager {
     }
 
     /// Cheap when nothing changed; AppDelegate calls it every second.
-    func sync(_ wanted: NowPlayingState?) {
+    func sync(_ state: NowPlayingState?, hidesWhenPaused: Bool) {
+        if state?.isPlaying == true { playedAt = Date() }
+        // Not at once, so that a pause in the open card can be undone there.
+        let isHidden = hidesWhenPaused && Date().timeIntervalSince(playedAt) > 3
+        let wanted = isHidden ? nil : state
         let age = Date().timeIntervalSince(startedAt)
 
         if let state = activity?.activityState,
@@ -70,7 +75,7 @@ final class LiveActivityManager {
             activity = nil
             shown = nil
         }
-        if wanted == nil { dismissed = false }
+        if state == nil { dismissed = false }
 
         switch LiveActivityStep.next(
             wanted: wanted, shown: shown, age: age, dismissed: dismissed)

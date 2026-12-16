@@ -25,6 +25,9 @@ struct MenuBarPreferencesView: View {
                                 Text("SpotMenu Item").tag(false)
                                 Text("Live Activity").tag(true)
                             }
+                            if model.useLiveActivity {
+                                Toggle("Hide When Paused", isOn: $model.hideLiveActivityWhenPaused)
+                            }
                         } footer: {
                             if model.useLiveActivity {
                                 Text(

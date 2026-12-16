@@ -257,7 +257,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     scrollsCardText: menuBarPreferencesModel.scrollLongCardText,
                     scrollStep: scroll.step,
                     scrollSteps: scroll.steps
-                ) : nil
+                ) : nil,
+            hidesWhenPaused: menuBarPreferencesModel.hideLiveActivityWhenPaused
         )
 
         let showItem = !enabled || manager.needsFallback
@@ -340,7 +341,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             window.toolbarStyle = .unified
 
             // Set window size
-            window.setContentSize(NSSize(width: 700, height: 500))
+            let screenHeight = NSScreen.main?.visibleFrame.height ?? 800
+            window.setContentSize(NSSize(width: 700, height: min(800, screenHeight)))
             window.minSize = NSSize(width: 600, height: 400)
             window.center()
             window.isReleasedWhenClosed = false
