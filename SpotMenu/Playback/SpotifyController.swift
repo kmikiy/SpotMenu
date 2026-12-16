@@ -178,23 +178,25 @@ class SpotifyController: MusicPlayerController {
             }
         }
 
+        /// The login window also says why Spotify refused.
+        func fail() {
+            DispatchQueue.main.async {
+                LoginWindowManager.showLoginWindow(with: self.preferences)
+                completion()
+            }
+        }
+
         let spotify = SpotifyAuthManager.shared
         spotify.checkIfTrackIsLiked(trackID: trackID) { isLiked in
-            guard let isLiked = isLiked else {
-                DispatchQueue.main.async {
-                    LoginWindowManager.showLoginWindow(with: self.preferences)
-                    completion()
-                }
-                return
-            }
+            guard let isLiked = isLiked else { return fail() }
 
             let wanted = target(isLiked)
             if wanted == isLiked {
                 finish(isLiked)
             } else if wanted {
-                spotify.addTrackToLiked(trackID: trackID) { finish($0 ? wanted : isLiked) }
+                spotify.addTrackToLiked(trackID: trackID) { $0 ? finish(wanted) : fail() }
             } else {
-                spotify.removeTrackFromLiked(trackID: trackID) { finish($0 ? wanted : isLiked) }
+                spotify.removeTrackFromLiked(trackID: trackID) { $0 ? finish(wanted) : fail() }
             }
         }
     }

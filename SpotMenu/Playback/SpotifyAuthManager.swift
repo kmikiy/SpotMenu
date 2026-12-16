@@ -19,6 +19,8 @@ class SpotifyAuthManager: ObservableObject {
     private let expiryDateKey = "tokenExpiry"
 
     @Published var didAuthenticate = false
+    /// Why the last request failed, shown in the login window.
+    @Published var errorMessage: String?
 
     // MARK: - Public Interface
 
@@ -28,6 +30,7 @@ class SpotifyAuthManager: ObservableObject {
             return
         }
 
+        errorMessage = nil
         let codeVerifier = generateCodeVerifier()
         UserDefaults.standard.set(codeVerifier, forKey: "spotify.codeVerifier")
         let codeChallenge = codeChallengeSHA256(codeVerifier)
@@ -51,10 +54,14 @@ class SpotifyAuthManager: ObservableObject {
     }
 
     func handleRedirect(url: URL) {
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems
+        if let error = query?.first(where: { $0.name == "error" })?.value {
+            report("Spotify did not log you in: \(error)")
+        }
         guard
             url.scheme == "com.github.kmikiy.spotmenu",
-            let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                .queryItems?.first(where: { $0.name == "code" })?.value,
+            let code = query?.first(where: { $0.name == "code" })?.value,
             let codeVerifier = UserDefaults.standard.string(
                 forKey: "spotify.codeVerifier"
             )
@@ -90,114 +97,89 @@ class SpotifyAuthManager: ObservableObject {
         trackID: String,
         completion: @escaping (Bool?) -> Void
     ) {
-        getAccessToken { token in
-            guard let token = token else {
-                completion(nil)
-                return
-            }
-
-            var components = URLComponents(
-                string: "https://api.spotify.com/v1/me/library/contains"
-            )!
-            components.queryItems = [
-                URLQueryItem(name: "uris", value: "spotify:track:\(trackID)")
-            ]
-
-            guard let url = components.url else {
-                completion(nil)
-                return
-            }
-
-            var request = URLRequest(url: url)
-            request.httpMethod = "GET"
-            request.setValue(
-                "Bearer \(token)",
-                forHTTPHeaderField: "Authorization"
+        library("GET", "/contains", trackID: trackID) { data in
+            completion(
+                data.flatMap { try? JSONDecoder().decode([Bool].self, from: $0) }?
+                    .first
             )
-
-            URLSession.shared.dataTask(with: request) { data, _, _ in
-                guard let data = data,
-                    let result = try? JSONDecoder().decode(
-                        [Bool].self,
-                        from: data
-                    ),
-                    let isLiked = result.first
-                else {
-                    completion(nil)
-                    return
-                }
-                completion(isLiked)
-            }.resume()
         }
     }
 
     func addTrackToLiked(trackID: String, completion: ((Bool) -> Void)? = nil) {
-        getAccessToken { token in
-            guard let token = token else {
-                completion?(false)
-                return
-            }
-
-            var components = URLComponents(
-                string: "https://api.spotify.com/v1/me/library"
-            )!
-            components.queryItems = [
-                URLQueryItem(name: "uris", value: "spotify:track:\(trackID)")
-            ]
-
-            guard let url = components.url else {
-                completion?(false)
-                return
-            }
-
-            var request = URLRequest(url: url)
-            request.httpMethod = "PUT"
-            request.setValue(
-                "Bearer \(token)",
-                forHTTPHeaderField: "Authorization"
-            )
-
-            URLSession.shared.dataTask(with: request) { _, response, _ in
-                let success = (response as? HTTPURLResponse)?.statusCode == 200
-                completion?(success)
-            }.resume()
-        }
+        library("PUT", trackID: trackID) { completion?($0 != nil) }
     }
 
     func removeTrackFromLiked(
         trackID: String,
         completion: ((Bool) -> Void)? = nil
     ) {
-        getAccessToken { token in
-            guard let token = token else {
-                completion?(false)
-                return
-            }
+        library("DELETE", trackID: trackID) { completion?($0 != nil) }
+    }
 
+    /// Answers with the response body, or nil when not logged in or refused.
+    private func library(
+        _ method: String,
+        _ path: String = "",
+        trackID: String,
+        completion: @escaping (Data?) -> Void
+    ) {
+        getAccessToken { token in
             var components = URLComponents(
-                string: "https://api.spotify.com/v1/me/library"
+                string: "https://api.spotify.com/v1/me/library\(path)"
             )!
             components.queryItems = [
-                URLQueryItem(name: "uris", value: "spotify:track:\(trackID)")
+                .init(name: "uris", value: "spotify:track:\(trackID)")
             ]
-
-            guard let url = components.url else {
-                completion?(false)
+            guard let token = token, let url = components.url else {
+                completion(nil)
                 return
             }
 
             var request = URLRequest(url: url)
-            request.httpMethod = "DELETE"
+            request.httpMethod = method
             request.setValue(
                 "Bearer \(token)",
                 forHTTPHeaderField: "Authorization"
             )
 
-            URLSession.shared.dataTask(with: request) { _, response, _ in
-                let success = (response as? HTTPURLResponse)?.statusCode == 200
-                completion?(success)
+            URLSession.shared.dataTask(with: request) { data, response, error in
+                let status = (response as? HTTPURLResponse)?.statusCode
+                // Revoked early: the next call gets a new token.
+                if status == 401 {
+                    UserDefaults.standard.removeObject(
+                        forKey: self.expiryDateKey
+                    )
+                }
+                let succeeded = status == 200
+                self.report(
+                    succeeded ? nil : Self.reason(data, response, error)
+                )
+                completion(succeeded ? data ?? Data() : nil)
             }.resume()
         }
+    }
+
+    private func report(_ message: String?) {
+        DispatchQueue.main.async { self.errorMessage = message }
+    }
+
+    /// What Spotify said went wrong, in its own words when it gives any.
+    static func reason(_ data: Data?, _ response: URLResponse?, _ error: Error?)
+        -> String
+    {
+        if let error = error { return error.localizedDescription }
+
+        let body = data ?? Data()
+        let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
+        let text = String(decoding: body.prefix(200), as: UTF8.self)
+        let message =
+            (json?["error"] as? [String: Any])?["message"] as? String
+            ?? json?["error_description"] as? String
+            ?? json?["error"] as? String
+            ?? (text.isEmpty || text.hasPrefix("<") || json != nil
+                ? "No reason given" : text)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        return "Spotify refused the request (\(status)): \(message)"
     }
 
     // MARK: - Private Logic
@@ -230,7 +212,7 @@ class SpotifyAuthManager: ObservableObject {
             forHTTPHeaderField: "Content-Type"
         )
 
-        URLSession.shared.dataTask(with: request) { data, _, _ in
+        URLSession.shared.dataTask(with: request) { data, response, error in
             guard let data = data,
                 let json = try? JSONSerialization.jsonObject(with: data)
                     as? [String: Any],
@@ -238,6 +220,7 @@ class SpotifyAuthManager: ObservableObject {
                 let refreshToken = json["refresh_token"] as? String,
                 let expiresIn = json["expires_in"] as? Double
             else {
+                self.report(Self.reason(data, response, error))
                 DispatchQueue.main.async { self.didAuthenticate = false }
                 return
             }
@@ -250,6 +233,7 @@ class SpotifyAuthManager: ObservableObject {
             )
 
             DispatchQueue.main.async {
+                self.errorMessage = nil
                 self.didAuthenticate = true
             }
         }.resume()
@@ -283,12 +267,13 @@ class SpotifyAuthManager: ObservableObject {
             forHTTPHeaderField: "Content-Type"
         )
 
-        URLSession.shared.dataTask(with: request) { data, _, _ in
+        URLSession.shared.dataTask(with: request) { data, response, error in
             guard let data = data,
                 let json = try? JSONSerialization.jsonObject(with: data)
                     as? [String: Any],
                 let accessToken = json["access_token"] as? String
             else {
+                self.report(Self.reason(data, response, error))
                 completion(nil)
                 return
             }

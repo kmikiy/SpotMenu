@@ -132,12 +132,15 @@ struct MusicPlayerPreferencesView: View {
         showSpotifyConnectionTestResult = true
         let start = Date()
 
-        SpotifyAuthManager.shared.getAccessToken { token in
+        // Any song will do: this asks Spotify what liking has to ask.
+        SpotifyAuthManager.shared.checkIfTrackIsLiked(
+            trackID: "7a3LWj5xSFhFRYmztS8wgK"
+        ) { isLiked in
             let elapsed = Date().timeIntervalSince(start)
             let delay = max(0.5 - elapsed, 0)
 
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                let isAuthed = token != nil
+                let isAuthed = isLiked != nil
                 self.spotifyConnectionTestResult = isAuthed
                 self.isSpotifyAuthenticated = isAuthed
                 self.isTestingSpotifyConnection = false

@@ -126,3 +126,23 @@ struct LiveActivityScrubberTests {
                 inPill: false, inCard: false) == 0)
     }
 }
+
+struct SpotifyErrorTests {
+    private func reason(_ status: Int, _ body: String) -> String {
+        SpotifyAuthManager.reason(
+            Data(body.utf8),
+            HTTPURLResponse(
+                url: URL(string: "https://api.spotify.com")!, statusCode: status,
+                httpVersion: nil, headerFields: nil),
+            nil)
+    }
+
+    @Test func saysWhatSpotifySaid() {
+        #expect(reason(403, #"{"error":{"status":403,"message":"Forbidden"}}"#)
+            .hasSuffix("(403): Forbidden"))
+        #expect(reason(400, #"{"error":"invalid_grant","error_description":"Bad verifier"}"#)
+            .hasSuffix("(400): Bad verifier"))
+        #expect(reason(403, "User not registered").hasSuffix("(403): User not registered"))
+        #expect(reason(502, "<html>").hasSuffix("(502): No reason given"))
+    }
+}
