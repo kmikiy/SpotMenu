@@ -19,12 +19,14 @@ struct SpotMenuLiveActivity: Widget {
                     .buttonStyle(.plain)
                     .accessibilityHidden(true)
                 }
+                // macOS often misses the link on the artwork, and opens this instead.
+                .widgetURL(URL(string: "com.github.kmikiy.spotmenu://card"))
         } dynamicIsland: { context in
             DynamicIsland {
                 // Macs show the card above instead, but would spend time on drawing this.
                 DynamicIslandExpandedRegion(.bottom) {}
             } compactLeading: {
-                if context.state.showsArtwork {
+                if context.state.pill.hasLeadingArtwork {
                     Artwork(artwork: context.state.artwork, size: 22)
                         .padding(.leading, 6)
                 }
@@ -44,29 +46,42 @@ private struct CompactText: View {
     let state: NowPlayingState
 
     var body: some View {
-        let hasText = state.showsTitle || state.showsArtist
+        let pill = state.pill
+        let hasText = pill.showsTitle || pill.showsArtist
         HStack(spacing: 6) {
-            if hasText {
-                VStack(alignment: .leading, spacing: -1) {
-                    if state.showsTitle {
-                        ScrollingText(state.title, .pillTitle, state, scrolls: state.scrollsText)
-                    }
-                    if state.showsArtist {
-                        ScrollingText(state.artist, .pillArtist, state, scrolls: state.scrollsText)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+            if pill.showsArtwork && !pill.hasLeadingArtwork {
+                Artwork(artwork: state.artwork, size: 22)
             }
 
-            if state.showsWaveform {
+            if hasText {
+                VStack(alignment: .leading, spacing: -1) {
+                    if pill.showsTitle {
+                        ScrollingText(
+                            state.title, .pillTitle, state, scrolls: state.scrollsText,
+                            width: pill.textWidth)
+                    }
+                    // The next song may have none.
+                    if pill.showsArtist && !state.artist.isEmpty {
+                        ScrollingText(
+                            state.artist, .pillArtist, state, scrolls: state.scrollsText,
+                            width: pill.textWidth
+                        )
+                        .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(width: pill.textWidth, alignment: .leading)
+            }
+
+            if pill.showsWaveform {
                 Waveform(
                     state: state, animates: state.animatesWaveform,
                     bars: 6, barWidth: 1.5, gap: 1, height: 16)
             }
         }
-        // More room at the pill's round ends
-        .padding(.leading, state.showsArtwork ? 4 : 10)
-        .padding(.trailing, state.showsWaveform ? 6 : hasText ? 10 : 2)
+        // For the same margin at both ends. With nothing on the leading side, macOS
+        // also leaves out the 5 pt it adds there on screen, which are 6.25 here.
+        .padding(.leading, pill.hasLeadingArtwork ? 4 : 12.25)
+        .padding(.trailing, 6)
     }
 }
 
@@ -76,9 +91,12 @@ private struct ScrollingText: View {
     let state: NowPlayingState
     let scrolls: Bool
 
-    init(_ text: String, _ line: LiveActivityLine, _ state: NowPlayingState, scrolls: Bool) {
+    init(
+        _ text: String, _ line: LiveActivityLine, _ state: NowPlayingState, scrolls: Bool,
+        width: CGFloat? = nil
+    ) {
         self.text = text
-        self.line = line
+        self.line = LiveActivityLine(font: line.font, width: width ?? line.width)
         self.state = state
         self.scrolls = scrolls
     }
