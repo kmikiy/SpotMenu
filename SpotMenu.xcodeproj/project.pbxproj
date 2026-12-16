@@ -286,7 +286,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Type a script or drag a script file from your workspace to insert its path.\ngit_hash=$(git rev-parse --short HEAD)\n\n  if [ -z \"$git_hash\" ]; then\n      echo \"warning: Unable to get git hash\"\n      exit 0\n  fi\n\n  /usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $git_hash\" \"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\n\n  echo \"Build number set to: $git_hash\"\n";
+			shellScript = "# Build number format: v{commit_count}:{git_hash}\n# Prefix 'v' ensures newer builds compare > old hash-only versions\ngit_hash=$(git rev-parse --short HEAD)\ncommit_count=$(git rev-list --count HEAD)\n\nif [ -z \"$git_hash\" ] || [ -z \"$commit_count\" ]; then\n    echo \"warning: Unable to get git info\"\n    exit 0\nfi\n\nbuild_number=\"v${commit_count}:${git_hash}\"\n\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $build_number\" \"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\n\necho \"Build number set to: $build_number\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
