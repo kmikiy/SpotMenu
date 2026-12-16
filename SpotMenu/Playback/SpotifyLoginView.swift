@@ -342,7 +342,7 @@ struct SpotifyLoginView: View {
 
     private var stepLogin: some View {
         VStack(spacing: 16) {
-            if authManager.didAuthenticate {
+            if authManager.didAuthenticate, authManager.errorMessage == nil {
                 VStack(spacing: 8) {
                     HStack(spacing: 8) {
                         Image(systemName: "checkmark.circle.fill")
@@ -363,6 +363,13 @@ struct SpotifyLoginView: View {
                 }
             } else {
                 Spacer()
+                if let errorMessage = authManager.errorMessage {
+                    Text(errorMessage)
+                        .foregroundColor(.orange)
+                        .multilineTextAlignment(.center)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: 400)
+                }
                 Button(action: {
                     authManager.startAuthentication()
                 }) {
