@@ -240,6 +240,8 @@ struct MenuBarPreferencesView: View {
                     .scrollContentBackground(.hidden)
                 }
             }
+        // The page scrolls; each form would scroll inside it too.
+        .scrollDisabled(true)
         .frame(maxWidth: 600)
         .padding(20)
     }
