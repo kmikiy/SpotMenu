@@ -24,8 +24,10 @@ struct SpotMenuLiveActivity: Widget {
                 // Macs show the card above instead, but would spend time on drawing this.
                 DynamicIslandExpandedRegion(.bottom) {}
             } compactLeading: {
-                Artwork(artwork: context.state.artwork, size: 22)
-                    .padding(.leading, 6)
+                if context.state.showsArtwork {
+                    Artwork(artwork: context.state.artwork, size: 22)
+                        .padding(.leading, 6)
+                }
             } compactTrailing: {
                 CompactText(state: context.state)
             } minimal: {
@@ -42,21 +44,29 @@ private struct CompactText: View {
     let state: NowPlayingState
 
     var body: some View {
+        let hasText = state.showsTitle || state.showsArtist
         HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: -1) {
-                ScrollingText(state.title, .pillTitle, state, scrolls: state.scrollsText)
-                if !state.artist.isEmpty {
-                    ScrollingText(state.artist, .pillArtist, state, scrolls: state.scrollsText)
-                        .foregroundStyle(.secondary)
+            if hasText {
+                VStack(alignment: .leading, spacing: -1) {
+                    if state.showsTitle {
+                        ScrollingText(state.title, .pillTitle, state, scrolls: state.scrollsText)
+                    }
+                    if state.showsArtist {
+                        ScrollingText(state.artist, .pillArtist, state, scrolls: state.scrollsText)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
 
-            Waveform(
-                state: state, animates: state.animatesWaveform,
-                bars: 6, barWidth: 1.5, gap: 1, height: 16)
+            if state.showsWaveform {
+                Waveform(
+                    state: state, animates: state.animatesWaveform,
+                    bars: 6, barWidth: 1.5, gap: 1, height: 16)
+            }
         }
-        .padding(.leading, 4)
-        .padding(.trailing, 6)
+        // More room at the pill's round ends
+        .padding(.leading, state.showsArtwork ? 4 : 10)
+        .padding(.trailing, state.showsWaveform ? 6 : hasText ? 10 : 2)
     }
 }
 

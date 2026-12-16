@@ -195,10 +195,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func scrollLongText() {
         let (title, artist) = (playbackModel.title, playbackModel.artist)
         let text = playbackModel.isPlaying ? "\(title)|\(artist)" : ""
-        let steps = LiveActivityLine.scrollSteps(
-            title: title, artist: artist,
-            inPill: menuBarPreferencesModel.scrollLongText,
-            inCard: menuBarPreferencesModel.scrollLongCardText)
+        let steps = max(
+            LiveActivityLine.scrollSteps(
+                title: menuBarPreferencesModel.showTitle ? title : "",
+                artist: menuBarPreferencesModel.showArtist ? artist : "",
+                inPill: menuBarPreferencesModel.scrollLongText, inCard: false),
+            LiveActivityLine.scrollSteps(
+                title: title, artist: artist,
+                inPill: false, inCard: menuBarPreferencesModel.scrollLongCardText))
         guard text != scroll.text || steps != scroll.steps else { return }
 
         scroll = (text, 0, steps)
@@ -238,6 +242,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let artwork = enabled ? liveActivityArtwork.artwork(for: playbackModel) : nil
         if enabled && liveActivityArtwork.isLoading { return }
         scrollLongText()
+
+        let isPlaying = playbackModel.isPlaying
+        let showsTitle =
+            menuBarPreferencesModel.showTitle
+            && (isPlaying || !menuBarPreferencesModel.hideTitleWhenPaused)
+        let showsArtist =
+            menuBarPreferencesModel.showArtist && !playbackModel.artist.isEmpty
+            && (isPlaying || !menuBarPreferencesModel.hideArtistWhenPaused)
+        let showsWaveform = menuBarPreferencesModel.showLiveActivityWaveform
         manager.sync(
             enabled && !playbackModel.title.isEmpty
                 ? NowPlayingState(
@@ -248,6 +261,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     elapsed: playbackModel.currentTime,
                     date: playbackModel.currentTimeDate,
                     artwork: artwork,
+                    showsTitle: showsTitle,
+                    showsArtist: showsArtist,
+                    // Something has to be there to click
+                    showsArtwork: menuBarPreferencesModel.showLiveActivityArtwork
+                        || !(showsTitle || showsArtist || showsWaveform),
+                    showsWaveform: showsWaveform,
                     animatesWaveform: menuBarPreferencesModel.animateWaveform,
                     animatesCardWaveform: menuBarPreferencesModel.animateCardWaveform,
                     canLike: playbackModel.isLikingImplemented
