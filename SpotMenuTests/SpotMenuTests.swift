@@ -146,3 +146,50 @@ struct SpotifyErrorTests {
         #expect(reason(502, "<html>").hasSuffix("(502): No reason given"))
     }
 }
+
+/// Confirms the like while the model is still reading the old state.
+private final class SlowPlayer: MusicPlayerController {
+    var isLiked = false
+    var confirm: (() -> Void)?
+
+    func fetchNowPlayingInfo() -> PlaybackInfo? {
+        if let confirm = confirm {
+            self.confirm = nil
+            DispatchQueue.main.async {
+                self.isLiked = true
+                confirm()
+            }
+        }
+        return PlaybackInfo(
+            artist: "A", title: "B", isPlaying: true, imageURL: nil, totalTime: 1,
+            currentTime: 0, image: nil, isLiked: isLiked, longFormInfo: nil)
+    }
+
+    func likeTrack(completion: @escaping () -> Void) { confirm = completion }
+    func toggleLiked(completion: @escaping () -> Void) {}
+    func unlikeTrack(completion: @escaping () -> Void) {}
+    func togglePlayPause() {}
+    func skipForward() {}
+    func skipBack() {}
+    func updatePlaybackPosition(to seconds: Double) {}
+    func openApp() {}
+}
+
+@MainActor
+struct LikeTests {
+    @Test func heartDoesNotFlickerWhenConfirmed() async throws {
+        let model = PlaybackModel(preferences: MusicPlayerPreferencesModel())
+        model.controller = SlowPlayer()
+        try await Task.sleep(for: .milliseconds(300))
+
+        model.likeTrack()
+        var seen: [Bool?] = []
+        let watcher = model.$isLiked.sink { seen.append($0) }
+        model.fetchInfo()
+        try await Task.sleep(for: .milliseconds(300))
+        watcher.cancel()
+
+        #expect(!seen.contains(false))
+        #expect(model.isLiked == true)
+    }
+}
