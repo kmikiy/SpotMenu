@@ -12,6 +12,11 @@ struct NowPlayingState: Codable, Hashable {
     var elapsed: TimeInterval = 0
     var date = Date()
     var artwork: SavedArtwork? = nil
+    /// In the pill. The opened card always shows everything.
+    var showsTitle = true
+    var showsArtist = true
+    var showsArtwork = true
+    var showsWaveform = true
     var animatesWaveform = false
     var animatesCardWaveform = true
     var canLike = false
@@ -34,6 +39,8 @@ struct NowPlayingState: Codable, Hashable {
         return title == other.title && artist == other.artist
             && isPlaying == other.isPlaying && duration == other.duration
             && artwork == other.artwork
+            && showsTitle == other.showsTitle && showsArtist == other.showsArtist
+            && showsArtwork == other.showsArtwork && showsWaveform == other.showsWaveform
             && animatesWaveform == other.animatesWaveform
             && animatesCardWaveform == other.animatesCardWaveform
             && scrollsText == other.scrollsText && scrollsCardText == other.scrollsCardText

@@ -50,6 +50,16 @@ class MenuBarPreferencesModel: ObservableObject {
             UserDefaults.standard.set(animateCardWaveform, forKey: "menuBar.animateCardWaveform")
         }
     }
+    @Published var showLiveActivityArtwork: Bool {
+        didSet {
+            UserDefaults.standard.set(showLiveActivityArtwork, forKey: "menuBar.showLiveActivityArtwork")
+        }
+    }
+    @Published var showLiveActivityWaveform: Bool {
+        didSet {
+            UserDefaults.standard.set(showLiveActivityWaveform, forKey: "menuBar.showLiveActivityWaveform")
+        }
+    }
     @Published var hideLiveActivityWhenPaused: Bool {
         didSet {
             UserDefaults.standard.set(hideLiveActivityWhenPaused, forKey: "menuBar.hideLiveActivityWhenPaused")
@@ -178,6 +188,10 @@ class MenuBarPreferencesModel: ObservableObject {
         animateCardWaveform =
             defaults.object(forKey: "menuBar.animateCardWaveform") as? Bool ?? true
         scrollLongCardText = defaults.bool(forKey: "menuBar.scrollLongCardText")
+        showLiveActivityArtwork =
+            defaults.object(forKey: "menuBar.showLiveActivityArtwork") as? Bool ?? true
+        showLiveActivityWaveform =
+            defaults.object(forKey: "menuBar.showLiveActivityWaveform") as? Bool ?? true
         hideLiveActivityWhenPaused = defaults.bool(
             forKey: "menuBar.hideLiveActivityWhenPaused")
         showArtist =

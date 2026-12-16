@@ -37,7 +37,11 @@ struct MenuBarPreferencesView: View {
                         }
                         if model.useLiveActivity {
                             Section("In the Menu Bar") {
-                                Toggle("Animate Waveform", isOn: $model.animateWaveform)
+                                Toggle("Show Album Art", isOn: $model.showLiveActivityArtwork)
+                                Toggle("Show Waveform", isOn: $model.showLiveActivityWaveform)
+                                if model.showLiveActivityWaveform {
+                                    Toggle("Animate Waveform", isOn: $model.animateWaveform)
+                                }
                                 Toggle("Scroll Long Titles and Artists", isOn: $model.scrollLongText)
                             }
                             Section("When Opened") {
@@ -50,59 +54,59 @@ struct MenuBarPreferencesView: View {
                     .scrollContentBackground(.hidden)
                 }
 
-                if !model.showsLiveActivity {
-                    Form {
-                        Section {
-                            Toggle("Display Artist", isOn: Binding(
-                                get: { model.showArtist },
-                                set: { newValue in
-                                    withAnimation(.easeInOut(duration: 0.2)) {
-                                        model.showArtist = newValue
-                                    }
+                Form {
+                    Section {
+                        Toggle("Display Artist", isOn: Binding(
+                            get: { model.showArtist },
+                            set: { newValue in
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    model.showArtist = newValue
                                 }
-                            ))
-
-                            if model.showArtist {
-                                Toggle("Hide Artist When Paused", isOn: $model.hideArtistWhenPaused)
-                                    .transition(.opacity.combined(with: .move(edge: .top)))
                             }
+                        ))
 
-                            Toggle("Display Title", isOn: Binding(
-                                get: { model.showTitle },
-                                set: { newValue in
-                                    withAnimation(.easeInOut(duration: 0.2)) {
-                                        model.showTitle = newValue
-                                    }
-                                }
-                            ))
-
-                            if model.showTitle {
-                                Picker(
-                                    "Long-form Content",
-                                    selection: $musicPlayerPreferencesModel
-                                        .longFormTitleStyle
-                                ) {
-                                    ForEach(
-                                        LongFormTitleStyle.allCases,
-                                        id: \.self
-                                    ) { style in
-                                        Text(style.displayName).tag(style)
-                                    }
-                                }
+                        if model.showArtist {
+                            Toggle("Hide Artist When Paused", isOn: $model.hideArtistWhenPaused)
                                 .transition(.opacity.combined(with: .move(edge: .top)))
-                            
-                                Toggle("Hide Title When Paused", isOn: $model.hideTitleWhenPaused)
-                                    .transition(.opacity.combined(with: .move(edge: .top)))
-                            }
-                        } header: {
-                            Text("Text Display")
-                        } footer: {
-                            Text("Choose which text information to display in the menu bar.")
                         }
-                    }
-                    .formStyle(.grouped)
-                    .scrollContentBackground(.hidden)
 
+                        Toggle("Display Title", isOn: Binding(
+                            get: { model.showTitle },
+                            set: { newValue in
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    model.showTitle = newValue
+                                }
+                            }
+                        ))
+
+                        if model.showTitle {
+                            Picker(
+                                "Long-form Content",
+                                selection: $musicPlayerPreferencesModel
+                                    .longFormTitleStyle
+                            ) {
+                                ForEach(
+                                    LongFormTitleStyle.allCases,
+                                    id: \.self
+                                ) { style in
+                                    Text(style.displayName).tag(style)
+                                }
+                            }
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                        
+                            Toggle("Hide Title When Paused", isOn: $model.hideTitleWhenPaused)
+                                .transition(.opacity.combined(with: .move(edge: .top)))
+                        }
+                    } header: {
+                        Text("Text Display")
+                    } footer: {
+                        Text("Choose which text information to display in the menu bar.")
+                    }
+                }
+                .formStyle(.grouped)
+                .scrollContentBackground(.hidden)
+
+                if !model.showsLiveActivity {
                     Form {
                         Section {
                             Toggle("Show Playing Icon", isOn: $model.showIsPlayingIcon)
