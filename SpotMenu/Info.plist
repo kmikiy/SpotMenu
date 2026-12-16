@@ -4,6 +4,10 @@
 <dict>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>SharedAppGroup</key>
+	<string>$(DEVELOPMENT_TEAM).com.github.kmikiy.SpotMenu</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>This app needs permission to control Spotify / Apple Music using AppleScript.</string>
 	<key>CFBundleURLTypes</key>

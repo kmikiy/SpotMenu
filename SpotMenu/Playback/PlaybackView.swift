@@ -184,7 +184,11 @@ struct PlaybackView: View {
                     && musicPlayerPreferencesModel.likingEnabled
                 {
                     Group {
-                        if let isLiked = model.isLiked {
+                        if model.isLikePending {
+                            ProgressView()
+                                .controlSize(.small)
+                                .frame(width: 20, height: 20)
+                        } else if let isLiked = model.isLiked {
                             Button(action: {
                                 model.toggleLiked()
                             }) {

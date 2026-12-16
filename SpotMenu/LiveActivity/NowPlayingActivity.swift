@@ -1,0 +1,137 @@
+// Compiled into both the app and the SpotMenuLiveActivity extension.
+import ActivityKit
+import AppIntents
+import AppKit
+
+struct NowPlayingState: Codable, Hashable {
+    var title: String
+    var artist: String
+    var isPlaying: Bool
+    var duration: TimeInterval = 0
+    /// Playback position at `date`.
+    var elapsed: TimeInterval = 0
+    var date = Date()
+    var artwork: SavedArtwork? = nil
+    var animatesWaveform = false
+    var animatesCardWaveform = true
+    var canLike = false
+    var isLiked = false
+    /// Text that doesn't fit is cut off otherwise.
+    var scrollsText = false
+    var scrollsCardText = false
+    /// How far it has moved around, from 0 to `scrollSteps`.
+    var scrollStep = 0
+    var scrollSteps = 0
+
+    /// When the track would have started had it played without a pause.
+    var start: Date { date.addingTimeInterval(-elapsed) }
+
+    /// The progress bar moves by itself, so only a seek counts as a change.
+    func looksSame(as other: NowPlayingState) -> Bool {
+        let drift =
+            isPlaying
+            ? start.timeIntervalSince(other.start) : elapsed - other.elapsed
+        return title == other.title && artist == other.artist
+            && isPlaying == other.isPlaying && duration == other.duration
+            && artwork == other.artwork
+            && animatesWaveform == other.animatesWaveform
+            && animatesCardWaveform == other.animatesCardWaveform
+            && scrollsText == other.scrollsText && scrollsCardText == other.scrollsCardText
+            && canLike == other.canLike && isLiked == other.isLiked
+            && scrollStep == other.scrollStep && scrollSteps == other.scrollSteps
+            && abs(drift) < 2
+    }
+}
+
+/// The Live Activity's text. The app needs to know too whether it fits.
+struct LiveActivityLine {
+    let font: NSFont
+    let width: CGFloat
+
+    static let pillTitle = Self(font: .systemFont(ofSize: 12, weight: .semibold), width: 96)
+    static let pillArtist = Self(font: .systemFont(ofSize: 11), width: 96)
+    static let cardTitle = Self(font: .systemFont(ofSize: 16, weight: .semibold), width: 188)
+    static let cardArtist = Self(font: .systemFont(ofSize: 15), width: 188)
+
+    /// Between the end of scrolling text and its repetition.
+    static let gap: CGFloat = 30
+
+    func fits(_ text: String) -> Bool { textWidth(text) <= width }
+
+    /// How far text has to move until it looks the same again.
+    func lap(_ text: String) -> CGFloat { textWidth(text) + Self.gap }
+
+    /// The system limits animations to 2 seconds, so slow scrolling takes several.
+    static func scrollSteps(title: String, artist: String, inPill: Bool, inCard: Bool) -> Int {
+        let pill = inPill ? [(pillTitle, title), (pillArtist, artist)] : []
+        let card = inCard ? [(cardTitle, title), (cardArtist, artist)] : []
+        let laps = (pill + card)
+            .filter { !$0.fits($1) }
+            .map { $0.lap($1) }
+        return Int(((laps.max() ?? 0) / 80).rounded(.up))
+    }
+
+    private func textWidth(_ text: String) -> CGFloat {
+        ceil((text as NSString).size(withAttributes: [.font: font]).width)
+    }
+}
+
+struct SavedArtwork: Codable, Hashable {
+    /// Name in `SharedArtwork.folder`.
+    var file: String
+    /// Every other picture is saved mirrored and shown from behind, so that a
+    /// new song turns the artwork over.
+    var isMirrored: Bool
+    /// The artwork's main color; brightness depends on the background.
+    var hue: Double
+    var saturation: Double
+}
+
+/// Live Activities can't use the network, so the app leaves artwork here.
+enum SharedArtwork {
+    static var folder: URL? {
+        guard
+            let group = Bundle.main.object(
+                forInfoDictionaryKey: "SharedAppGroup") as? String
+        else { return nil }
+        return FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: group)?
+            .appendingPathComponent("Artwork")
+    }
+}
+
+enum PlaybackCommand: String {
+    case previous, playPause, next, toggleLike
+    /// Keeps a click from opening an app.
+    case ignore
+}
+
+extension Notification.Name {
+    static let playbackCommand = Notification.Name("PlaybackCommand")
+}
+
+@available(macOS 27.3, *)
+struct NowPlayingAttributes: ActivityAttributes {
+    typealias ContentState = NowPlayingState
+}
+
+/// The system runs this in the app's process, so a notification reaches AppDelegate.
+@available(macOS 27.3, *)
+struct PlaybackCommandIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Control Playback"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Command") var command: String
+
+    init() {}
+
+    init(_ command: PlaybackCommand) {
+        self.command = command.rawValue
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        NotificationCenter.default.post(name: .playbackCommand, object: command)
+        return .result()
+    }
+}

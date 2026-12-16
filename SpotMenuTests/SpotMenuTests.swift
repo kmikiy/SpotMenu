@@ -1,10 +1,98 @@
+import AppKit
 import Testing
 @testable import SpotMenu
 
-struct SpotMenuTests {
+struct LiveActivityStepTests {
+    private let playing = NowPlayingState(title: "A", artist: "B", isPlaying: true)
+    private let paused = NowPlayingState(title: "A", artist: "B", isPlaying: false)
 
-    @Test func example() async throws {
-        // Write your test here and use APIs like `#expect(...)` to check expected conditions.
+    private func next(
+        _ wanted: NowPlayingState?, _ shown: NowPlayingState?,
+        age: TimeInterval = 0, dismissed: Bool = false
+    ) -> LiveActivityStep {
+        .next(wanted: wanted, shown: shown, age: age, dismissed: dismissed)
     }
 
+    @Test func startsOnlyWhenPlaying() {
+        #expect(next(playing, nil) == .start)
+        #expect(next(paused, nil) == .nothing)
+        #expect(next(nil, nil) == .nothing)
+    }
+
+    @Test func staysAwayAfterUserRemovedIt() {
+        #expect(next(playing, nil, dismissed: true) == .nothing)
+    }
+
+    @Test func updatesOnlyOnChange() {
+        #expect(next(playing, playing) == .nothing)
+        #expect(next(paused, playing) == .update)
+    }
+
+    @Test func playingOnIsNotAChangeButSeekingIs() {
+        var later = playing
+        later.date += 60
+        later.elapsed += 60
+        #expect(next(later, playing) == .nothing)
+        later.elapsed += 30
+        #expect(next(later, playing) == .update)
+    }
+
+    @Test func endsWhenPlayerQuits() {
+        #expect(next(nil, playing) == .end)
+    }
+
+    @Test func renewsBeforeTheEightHourLimit() {
+        #expect(next(playing, playing, age: LiveActivityStep.renewAfter) == .start)
+        #expect(LiveActivityStep.renewAfter < 8 * 60 * 60)
+    }
+}
+
+struct ArtworkColorTests {
+    /// Left half gray, right half `color`.
+    private func image(_ color: NSColor) -> CGImage {
+        let context = CGContext(
+            data: nil, width: 40, height: 40, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 40, height: 40))
+        context.setFillColor(color.cgColor)
+        context.fill(CGRect(x: 20, y: 0, width: 20, height: 40))
+        return context.makeImage()!
+    }
+
+    @Test func picksTheColorfulPart() {
+        let blue = LiveActivityArtwork.mainColor(
+            of: image(NSColor(deviceRed: 0, green: 0, blue: 1, alpha: 1)))
+        #expect(abs(blue.hue - 2.0 / 3) < 0.02)
+        #expect(blue.saturation > 0.8)
+        let gray = LiveActivityArtwork.mainColor(
+            of: image(NSColor(deviceRed: 0.2, green: 0.2, blue: 0.2, alpha: 1)))
+        #expect(gray.saturation < 0.05)
+    }
+}
+
+struct LiveActivityScrubberTests {
+    @Test func followsTheMouseAndStaysInsideTheBar() {
+        // As measured on macOS 27.3
+        let bar = LiveActivityScrubber.bar(
+            inWindow: CGRect(x: 2444, y: 31, width: 408, height: 960))
+        #expect(bar.midY == 119)
+        #expect(abs(LiveActivityScrubber.fraction(at: bar.midX, in: bar) - 0.5) < 0.001)
+        #expect(LiveActivityScrubber.fraction(at: 0, in: bar) == 0)
+        #expect(LiveActivityScrubber.fraction(at: 9999, in: bar) == 1)
+    }
+
+    @Test func onlyLongTextScrolls() {
+        #expect(LiveActivityLine.scrollSteps(
+                title: "Aire", artist: "Mecano", inPill: true, inCard: true) == 0)
+        #expect(
+            LiveActivityLine.scrollSteps(
+                title: "Cuando aún sonaba nuestra canción", artist: "Mía Berlín",
+                inPill: true, inCard: false) >= 2)
+        #expect(
+            LiveActivityLine.scrollSteps(
+                title: "Cuando aún sonaba nuestra canción", artist: "Mía Berlín",
+                inPill: false, inCard: false) == 0)
+    }
 }

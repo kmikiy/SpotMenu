@@ -5,12 +5,10 @@ struct SpotMenuApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var body: some Scene {
-        // Empty WindowGroup is needed for menu bar apps
-        // We handle windows manually through managers
-        WindowGroup {
+        // We handle windows manually through managers. Not a WindowGroup: that opens an
+        // invisible window, which makes macOS switch desktops when the Live Activity is clicked
+        Settings {
             EmptyView()
-                .frame(width: 0, height: 0)
-                .hidden()
         }
         .commands {
             // Replace default Settings command with our custom implementation
@@ -21,7 +19,5 @@ struct SpotMenuApp: App {
                 .keyboardShortcut(",", modifiers: .command)
             }
         }
-        // Disable automatic window creation
-        .defaultSize(width: 0, height: 0)
     }
 }

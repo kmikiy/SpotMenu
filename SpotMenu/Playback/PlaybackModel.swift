@@ -5,6 +5,7 @@ extension Notification.Name {
     static let contentModelDidUpdate = Notification.Name(
         "PlaybackModelDidUpdate"
     )
+    static let likedDidLoad = Notification.Name("SpotifyLikedDidLoad")
 }
 
 enum PlayerType {
@@ -75,9 +76,9 @@ protocol MusicPlayerController {
     func skipBack()
     func updatePlaybackPosition(to seconds: Double)
     func openApp()
-    func toggleLiked()
-    func likeTrack()
-    func unlikeTrack()
+    func toggleLiked(completion: @escaping () -> Void)
+    func likeTrack(completion: @escaping () -> Void)
+    func unlikeTrack(completion: @escaping () -> Void)
 }
 
 class PlaybackModel: ObservableObject {
@@ -87,10 +88,17 @@ class PlaybackModel: ObservableObject {
     @Published var title: String = ""
     @Published var artist: String = ""
     @Published var totalTime: Double = 1
-    @Published var currentTime: Double = 0
+    @Published var currentTime: Double = 0 {
+        didSet { currentTimeDate = Date() }
+    }
+    private(set) var currentTimeDate = Date()
     @Published var playerType: PlayerType
     @Published var isLiked: Bool? = nil
+    /// True until the player has confirmed a change of `isLiked`.
+    @Published private(set) var isLikePending = false
     @Published var longFormInfo: LongFormInfo? = nil
+
+    private var expectedIsPlaying: Bool?
 
     private let preferences: MusicPlayerPreferencesModel
     private var controller: MusicPlayerController
@@ -119,6 +127,28 @@ class PlaybackModel: ObservableObject {
         fetchInfo()
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
             self.fetchInfo()
+        }
+
+        // Both players announce play, pause and track changes whatever caused
+        // them (media keys, headphones, their own window), so don't wait for
+        // the timer.
+        for name in [
+            "com.spotify.client.PlaybackStateChanged",
+            "com.apple.Music.playerInfo",
+        ] {
+            DistributedNotificationCenter.default().addObserver(
+                forName: Notification.Name(name),
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                self?.fetchInfo()
+            }
+        }
+
+        NotificationCenter.default.addObserver(
+            forName: .likedDidLoad, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.fetchInfo()
         }
 
         cancellable = preferences.$preferredMusicApp
@@ -192,12 +222,12 @@ class PlaybackModel: ObservableObject {
         DispatchQueue.main.async {
             self.title = displayText.title
             self.artist = displayText.artist
-            self.isPlaying = info.isPlaying
+            self.isPlaying = self.expectedIsPlaying ?? info.isPlaying
             self.imageURL = info.imageURL
             self.totalTime = info.totalTime
             self.currentTime = info.currentTime
             self.image = info.image
-            self.isLiked = info.isLiked
+            if !self.isLikePending { self.isLiked = info.isLiked }
             self.longFormInfo = info.longFormInfo
 
             NotificationCenter.default.post(
@@ -208,16 +238,27 @@ class PlaybackModel: ObservableObject {
     }
 
     func togglePlayPause() {
-        // Execute the command first
-        controller.togglePlayPause()
-        
-        // Small delay to allow the music player to process, then update UI
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-            self.isPlaying.toggle()
-            self.notifyModelUpdate()
+        // Assume it works, so the buttons react immediately
+        if isPlaying {
+            currentTime += Date().timeIntervalSince(currentTimeDate)
+        } else {
+            currentTimeDate = Date()
         }
-        
-        delayedFetch()
+        isPlaying.toggle()
+        notifyModelUpdate()
+
+        // The player needs a moment, and reports its old state until then
+        let expected = isPlaying
+        expectedIsPlaying = expected
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            guard self.expectedIsPlaying == expected else { return }
+            self.expectedIsPlaying = nil
+            self.fetchInfo()
+        }
+
+        DispatchQueue.main.async {
+            self.controller.togglePlayPause()
+        }
     }
 
     func skipForward() {
@@ -231,38 +272,32 @@ class PlaybackModel: ObservableObject {
     }
 
     func toggleLiked() {
-        let previousLikeStatus = self.isLiked
-
-        // Immediately update like status for UI responsiveness
-        if let previous = previousLikeStatus {
-            isLiked = !previous
-        }
-        
-        // Send notification to update status bar immediately
-        notifyModelUpdate()
-
-        controller.toggleLiked()
-        delayedFetch()
+        changeLiked(to: isLiked.map { !$0 }, with: controller.toggleLiked)
     }
 
     func likeTrack() {
-        // Immediately update like status for UI responsiveness
-        isLiked = true
-        
-        // Send notification to update status bar immediately
-        notifyModelUpdate()
-        
-        controller.likeTrack()
+        changeLiked(to: true, with: controller.likeTrack)
     }
 
     func unlikeTrack() {
+        changeLiked(to: false, with: controller.unlikeTrack)
+    }
+
+    private func changeLiked(
+        to newValue: Bool?,
+        with request: (@escaping () -> Void) -> Void
+    ) {
+        guard !isLikePending else { return }
+
         // Immediately update like status for UI responsiveness
-        isLiked = false
-        
-        // Send notification to update status bar immediately
+        isLiked = newValue
+        isLikePending = true
         notifyModelUpdate()
-        
-        controller.unlikeTrack()
+
+        request { [weak self] in
+            self?.isLikePending = false
+            self?.fetchInfo()
+        }
     }
 
     func updatePlaybackPosition(to seconds: Double) {

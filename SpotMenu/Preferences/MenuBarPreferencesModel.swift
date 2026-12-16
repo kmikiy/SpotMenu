@@ -29,6 +29,40 @@ enum MenuBarFontWeight: String, CaseIterable {
 }
 
 class MenuBarPreferencesModel: ObservableObject {
+    @Published var useLiveActivity: Bool {
+        didSet {
+            UserDefaults.standard.set(
+                useLiveActivity,
+                forKey: "menuBar.useLiveActivity"
+            )
+        }
+    }
+    @Published var animateWaveform: Bool {
+        didSet {
+            UserDefaults.standard.set(
+                animateWaveform,
+                forKey: "menuBar.animateWaveform"
+            )
+        }
+    }
+    @Published var animateCardWaveform: Bool {
+        didSet {
+            UserDefaults.standard.set(animateCardWaveform, forKey: "menuBar.animateCardWaveform")
+        }
+    }
+    @Published var scrollLongCardText: Bool {
+        didSet {
+            UserDefaults.standard.set(scrollLongCardText, forKey: "menuBar.scrollLongCardText")
+        }
+    }
+    @Published var scrollLongText: Bool {
+        didSet {
+            UserDefaults.standard.set(
+                scrollLongText,
+                forKey: "menuBar.scrollLongText"
+            )
+        }
+    }
     @Published var showArtist: Bool {
         didSet {
             UserDefaults.standard.set(showArtist, forKey: "menuBar.showArtist")
@@ -120,6 +154,12 @@ class MenuBarPreferencesModel: ObservableObject {
         }
     }
 
+    /// The stored choice, but only where the system supports it.
+    var showsLiveActivity: Bool {
+        if #available(macOS 27.3, *) { return useLiveActivity }
+        return false
+    }
+
     var isTextVisible: Bool {
         return showArtist || showTitle
     }
@@ -127,6 +167,12 @@ class MenuBarPreferencesModel: ObservableObject {
     init() {
         let defaults = UserDefaults.standard
 
+        useLiveActivity = defaults.bool(forKey: "menuBar.useLiveActivity")
+        animateWaveform = defaults.bool(forKey: "menuBar.animateWaveform")
+        scrollLongText = defaults.bool(forKey: "menuBar.scrollLongText")
+        animateCardWaveform =
+            defaults.object(forKey: "menuBar.animateCardWaveform") as? Bool ?? true
+        scrollLongCardText = defaults.bool(forKey: "menuBar.scrollLongCardText")
         showArtist =
             defaults.object(forKey: "menuBar.showArtist") as? Bool ?? true
         showTitle =
