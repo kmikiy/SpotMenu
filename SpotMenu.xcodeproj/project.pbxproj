@@ -11,6 +11,7 @@
 		64134C322E05AF1800EB3AE3 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 64134C312E05AF1800EB3AE3 /* LICENSE */; };
 		64134C342E05AF1E00EB3AE3 /* ISSUE_TEMPLATE.md in Resources */ = {isa = PBXBuildFile; fileRef = 64134C332E05AF1E00EB3AE3 /* ISSUE_TEMPLATE.md */; };
 		648D41AD2E02904C001D8CE5 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = 648D41AC2E02904C001D8CE5 /* KeyboardShortcuts */; };
+		64A11A01000000000000000A /* SpotMenuLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 64A11A010000000000000001 /* SpotMenuLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		64SPARKLE012F00000000001 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 64SPARKLE012F00000000002 /* Sparkle */; };
 /* End PBXBuildFile section */
 
@@ -29,7 +30,28 @@
 			remoteGlobalIDString = 648170E72DFF5D2B002F5F05;
 			remoteInfo = SpotMenu;
 		};
+		64A11A01000000000000000B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 648170E02DFF5D2B002F5F05 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 64A11A010000000000000002;
+			remoteInfo = SpotMenuLiveActivity;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		64A11A010000000000000009 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				64A11A01000000000000000A /* SpotMenuLiveActivity.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		64134C2F2E05AF0E00EB3AE3 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
@@ -38,9 +60,24 @@
 		648170E82DFF5D2B002F5F05 /* SpotMenu.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpotMenu.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		648170F62DFF5D2D002F5F05 /* SpotMenuTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpotMenuTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		648171002DFF5D2D002F5F05 /* SpotMenuUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpotMenuUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		64A11A010000000000000001 /* SpotMenuLiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SpotMenuLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		64A11A010000000000000004 /* Exceptions for "SpotMenuLiveActivity" folder in "SpotMenuLiveActivity" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 64A11A010000000000000002 /* SpotMenuLiveActivity */;
+		};
+		64A11A010000000000000005 /* Exceptions for "SpotMenu" folder in "SpotMenuLiveActivity" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				LiveActivity/NowPlayingActivity.swift,
+			);
+			target = 64A11A010000000000000002 /* SpotMenuLiveActivity */;
+		};
 		64BA17CC2E003386007A0612 /* Exceptions for "SpotMenu" folder in "SpotMenu" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -55,6 +92,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				64BA17CC2E003386007A0612 /* Exceptions for "SpotMenu" folder in "SpotMenu" target */,
+				64A11A010000000000000005 /* Exceptions for "SpotMenu" folder in "SpotMenuLiveActivity" target */,
 			);
 			path = SpotMenu;
 			sourceTree = "<group>";
@@ -67,6 +105,14 @@
 		648171032DFF5D2D002F5F05 /* SpotMenuUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = SpotMenuUITests;
+			sourceTree = "<group>";
+		};
+		64A11A010000000000000003 /* SpotMenuLiveActivity */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				64A11A010000000000000004 /* Exceptions for "SpotMenuLiveActivity" folder in "SpotMenuLiveActivity" target */,
+			);
+			path = SpotMenuLiveActivity;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -95,6 +141,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		64A11A010000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -105,6 +158,7 @@
 				64134C2F2E05AF0E00EB3AE3 /* README.md */,
 				64134C312E05AF1800EB3AE3 /* LICENSE */,
 				648170EA2DFF5D2B002F5F05 /* SpotMenu */,
+				64A11A010000000000000003 /* SpotMenuLiveActivity */,
 				648170F92DFF5D2D002F5F05 /* SpotMenuTests */,
 				648171032DFF5D2D002F5F05 /* SpotMenuUITests */,
 				648170E92DFF5D2B002F5F05 /* Products */,
@@ -117,6 +171,7 @@
 				648170E82DFF5D2B002F5F05 /* SpotMenu.app */,
 				648170F62DFF5D2D002F5F05 /* SpotMenuTests.xctest */,
 				648171002DFF5D2D002F5F05 /* SpotMenuUITests.xctest */,
+				64A11A010000000000000001 /* SpotMenuLiveActivity.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -131,11 +186,13 @@
 				648170E42DFF5D2B002F5F05 /* Sources */,
 				648170E52DFF5D2B002F5F05 /* Frameworks */,
 				648170E62DFF5D2B002F5F05 /* Resources */,
+				64A11A010000000000000009 /* Embed Foundation Extensions */,
 				6495B63B2EFBDC350015E63B /* ShellScript */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				64A11A01000000000000000C /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				648170EA2DFF5D2B002F5F05 /* SpotMenu */,
@@ -195,6 +252,29 @@
 			productReference = 648171002DFF5D2D002F5F05 /* SpotMenuUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		64A11A010000000000000002 /* SpotMenuLiveActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 64A11A01000000000000000D /* Build configuration list for PBXNativeTarget "SpotMenuLiveActivity" */;
+			buildPhases = (
+				64A11A010000000000000006 /* Sources */,
+				64A11A010000000000000007 /* Frameworks */,
+				64A11A010000000000000008 /* Resources */,
+				64A11A010000000000000010 /* ShellScript */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				64A11A010000000000000003 /* SpotMenuLiveActivity */,
+			);
+			name = SpotMenuLiveActivity;
+			packageProductDependencies = (
+			);
+			productName = SpotMenuLiveActivity;
+			productReference = 64A11A010000000000000001 /* SpotMenuLiveActivity.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -239,6 +319,7 @@
 				648170E72DFF5D2B002F5F05 /* SpotMenu */,
 				648170F52DFF5D2D002F5F05 /* SpotMenuTests */,
 				648170FF2DFF5D2D002F5F05 /* SpotMenuUITests */,
+				64A11A010000000000000002 /* SpotMenuLiveActivity */,
 			);
 		};
 /* End PBXProject section */
@@ -268,6 +349,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		64A11A010000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -279,6 +367,7 @@
 			inputFileListPaths = (
 			);
 			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
 			outputFileListPaths = (
 			);
@@ -287,6 +376,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "# Build number format: v{commit_count}:{git_hash}\n# Prefix 'v' ensures newer builds compare > old hash-only versions\ngit_hash=$(git rev-parse --short HEAD)\ncommit_count=$(git rev-list --count HEAD)\n\nif [ -z \"$git_hash\" ] || [ -z \"$commit_count\" ]; then\n    echo \"warning: Unable to get git info\"\n    exit 0\nfi\n\nbuild_number=\"v${commit_count}:${git_hash}\"\n\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $build_number\" \"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\n\necho \"Build number set to: $build_number\"\n";
+		};
+		64A11A010000000000000010 /* ShellScript */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Must match the app's build number, see the SpotMenu target\ngit_hash=$(git rev-parse --short HEAD)\ncommit_count=$(git rev-list --count HEAD)\n[ -n \"$git_hash\" ] && [ -n \"$commit_count\" ] || exit 0\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion v${commit_count}:${git_hash}\" \"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -312,6 +420,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		64A11A010000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -324,6 +439,11 @@
 			isa = PBXTargetDependency;
 			target = 648170E72DFF5D2B002F5F05 /* SpotMenu */;
 			targetProxy = 648171012DFF5D2D002F5F05 /* PBXContainerItemProxy */;
+		};
+		64A11A01000000000000000C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 64A11A010000000000000002 /* SpotMenuLiveActivity */;
+			targetProxy = 64A11A01000000000000000B /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -568,6 +688,58 @@
 			};
 			name = Release;
 		};
+		64A11A01000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SpotMenuLiveActivity/SpotMenuLiveActivity.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SpotMenuLiveActivity/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SpotMenu;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.3;
+				MARKETING_VERSION = 2.3.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.github.kmikiy.SpotMenu.LiveActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		64A11A01000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SpotMenuLiveActivity/SpotMenuLiveActivity.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SpotMenuLiveActivity/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = SpotMenu;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.3;
+				MARKETING_VERSION = 2.3.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.github.kmikiy.SpotMenu.LiveActivity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -603,6 +775,15 @@
 			buildConfigurations = (
 				648171112DFF5D2D002F5F05 /* Debug */,
 				648171122DFF5D2D002F5F05 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		64A11A01000000000000000D /* Build configuration list for PBXNativeTarget "SpotMenuLiveActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				64A11A01000000000000000E /* Debug */,
+				64A11A01000000000000000F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

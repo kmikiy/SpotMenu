@@ -2,6 +2,7 @@ import Combine
 import KeyboardShortcuts
 import SwiftUI
 
+@MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem!
     var statusItemModel = StatusItemModel()
@@ -15,6 +16,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var eventMonitor: Any?
     var menuBarPreferencesModelCancellable: AnyCancellable?
     var isUsingCustomStatusView = false
+    let liveActivityArtwork = LiveActivityArtwork()
+    private let liveActivityScrubber = LiveActivityScrubber()
+    private var scroll = (text: "", step: 0, steps: 0)
+    private var scrolling: Task<Void, Error>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -39,7 +44,28 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.updateStatusItem()
+            MainActor.assumeIsolated { self?.updateStatusItem() }
+        }
+
+        // Buttons in the Live Activity
+        NotificationCenter.default.addObserver(
+            forName: .playbackCommand,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let command = notification.object as? String else { return }
+            MainActor.assumeIsolated {
+                let command = PlaybackCommand(rawValue: command)
+                // The next song would have to wait until macOS has drawn a scroll step
+                if command == .previous || command == .next { self?.scrolling?.cancel() }
+                switch command {
+                case .previous: self?.playbackModel.skipBack()
+                case .playPause: self?.playbackModel.togglePlayPause()
+                case .next: self?.playbackModel.skipForward()
+                case .toggleLike: self?.playbackModel.toggleLiked()
+                case .ignore, nil: break
+                }
+            }
         }
 
         // Set up popover manager
@@ -55,12 +81,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             .leftMouseDown, .rightMouseDown,
         ]) { [weak self] _ in
             self?.popoverManager.dismiss()
+            self?.scrubLiveActivity()
         }
 
         // Update UI periodically
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) {
             [weak self] _ in
-            self?.updateStatusItem()
+            MainActor.assumeIsolated { self?.updateStatusItem() }
         }
 
         StatusItemConfigurator.configure(
@@ -84,11 +111,35 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let url = urls.first else { return }
+        // A click in the Live Activity can start the app and arrive before it's ready
+        guard playbackModel != nil else {
+            DispatchQueue.main.async { self.application(application, open: urls) }
+            return
+        }
+        // Clicks in the Live Activity
+        if url.host == "player" { return playbackModel.openMusicApp() }
+        if url.host == "settings" { return preferencesAction() }
         SpotifyAuthManager.shared.handleRedirect(url: url)
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    func applicationShouldHandleReopen(
+        _ sender: NSApplication,
+        hasVisibleWindows: Bool
+    ) -> Bool {
+        guard #available(macOS 27.3, *), menuBarPreferencesModel.useLiveActivity
+        else { return true }
+
+        // There may be nothing in the menu bar to click, so this is the way in.
+        LiveActivityManager.shared.showAgain()
+        preferencesAction()
+        return false
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
+        if #available(macOS 27.3, *) {
+            LiveActivityManager.shared.endBeforeQuit()
+        }
         if let monitor = eventMonitor {
             NSEvent.removeMonitor(monitor)
         }
@@ -139,7 +190,83 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Moves long text around once, waits, and starts over. Each step is an update
+    /// that the system animates; moving without a break would keep the CPU busy.
+    private func scrollLongText() {
+        let (title, artist) = (playbackModel.title, playbackModel.artist)
+        let text = playbackModel.isPlaying ? "\(title)|\(artist)" : ""
+        let steps = LiveActivityLine.scrollSteps(
+            title: title, artist: artist,
+            inPill: menuBarPreferencesModel.scrollLongText,
+            inCard: menuBarPreferencesModel.scrollLongCardText)
+        guard text != scroll.text || steps != scroll.steps else { return }
+
+        scroll = (text, 0, steps)
+        scrolling?.cancel()
+        guard !text.isEmpty, steps > 0 else { return }
+        scrolling = Task { [weak self] in
+            try await Task.sleep(for: .seconds(3))
+            while true {
+                for step in 1...steps {
+                    self?.scroll.step = step
+                    self?.syncLiveActivity()
+                    // Just before the 2 seconds are over, so that it doesn't stop.
+                    try await Task.sleep(for: .seconds(1.9))
+                }
+                try await Task.sleep(for: .seconds(1))
+                self?.scroll.step = 0
+                self?.syncLiveActivity()
+                try await Task.sleep(for: .seconds(8))
+            }
+        }
+    }
+
+    private func scrubLiveActivity() {
+        guard menuBarPreferencesModel.useLiveActivity, playbackModel.totalTime > 1 else { return }
+        liveActivityScrubber.mouseDown { [weak self] fraction in
+            guard let self else { return }
+            playbackModel.updatePlaybackPosition(to: fraction * playbackModel.totalTime)
+            updateStatusItem()
+        }
+    }
+
+    private func syncLiveActivity() {
+        guard #available(macOS 27.3, *) else { return }
+
+        let enabled = menuBarPreferencesModel.useLiveActivity
+        let manager = LiveActivityManager.shared
+        let artwork = enabled ? liveActivityArtwork.artwork(for: playbackModel) : nil
+        if enabled && liveActivityArtwork.isLoading { return }
+        scrollLongText()
+        manager.sync(
+            enabled && !playbackModel.title.isEmpty
+                ? NowPlayingState(
+                    title: playbackModel.title,
+                    artist: playbackModel.artist,
+                    isPlaying: playbackModel.isPlaying,
+                    duration: playbackModel.totalTime,
+                    elapsed: playbackModel.currentTime,
+                    date: playbackModel.currentTimeDate,
+                    artwork: artwork,
+                    animatesWaveform: menuBarPreferencesModel.animateWaveform,
+                    animatesCardWaveform: menuBarPreferencesModel.animateCardWaveform,
+                    canLike: playbackModel.isLikingImplemented
+                        && musicPlayerPreferencesModel.likingEnabled,
+                    isLiked: playbackModel.isLiked == true,
+                    scrollsText: menuBarPreferencesModel.scrollLongText,
+                    scrollsCardText: menuBarPreferencesModel.scrollLongCardText,
+                    scrollStep: scroll.step,
+                    scrollSteps: scroll.steps
+                ) : nil
+        )
+
+        let showItem = !enabled || manager.needsFallback
+        if statusItem.isVisible != showItem { statusItem.isVisible = showItem }
+    }
+
     func updateStatusItem() {
+        syncLiveActivity()
+
         // Update status item model first
         statusItemModel.artist = playbackModel.artist
         statusItemModel.title = playbackModel.title

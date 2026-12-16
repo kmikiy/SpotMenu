@@ -96,17 +96,22 @@ class SpotifyController: MusicPlayerController {
         }
 
         if let trackID = trackID, trackID != lastTrackID, isTrack {
-            let semaphore = DispatchSemaphore(value: 0)
+            lastTrackID = trackID
+            lastIsLiked = nil
+            isLikedResult = nil
 
+            // Show the new song without waiting for the answer
             SpotifyAuthManager.shared.checkIfTrackIsLiked(trackID: trackID) {
                 isLiked in
-                self.lastIsLiked = isLiked
-                isLikedResult = isLiked
-                semaphore.signal()
+                DispatchQueue.main.async {
+                    // The song, or the user's choice, may have changed meanwhile
+                    guard trackID == self.lastTrackID, self.lastIsLiked == nil
+                    else { return }
+                    self.lastIsLiked = isLiked
+                    NotificationCenter.default.post(
+                        name: .likedDidLoad, object: nil)
+                }
             }
-
-            _ = semaphore.wait(timeout: .now() + 2)
-            lastTrackID = trackID
         }
 
         return PlaybackInfo(
@@ -145,66 +150,52 @@ class SpotifyController: MusicPlayerController {
         SpotMenu.openApp(bundleIdentifier: "com.spotify.client")
     }
 
-    func toggleLiked() {
-        guard let trackID = getCurrentTrackID(), lastTrackType == "track"
-        else { return }
+    func toggleLiked(completion: @escaping () -> Void) {
+        changeLiked(to: { !$0 }, completion: completion)
+    }
 
-        SpotifyAuthManager.shared.checkIfTrackIsLiked(trackID: trackID) {
-            isLiked in
+    func likeTrack(completion: @escaping () -> Void) {
+        changeLiked(to: { _ in true }, completion: completion)
+    }
+
+    func unlikeTrack(completion: @escaping () -> Void) {
+        changeLiked(to: { _ in false }, completion: completion)
+    }
+
+    /// Calls `completion` on the main thread when Spotify has answered.
+    private func changeLiked(
+        to target: @escaping (Bool) -> Bool,
+        completion: @escaping () -> Void
+    ) {
+        guard let trackID = getCurrentTrackID(), lastTrackType == "track"
+        else { return completion() }
+
+        func finish(_ isLiked: Bool) {
+            DispatchQueue.main.async {
+                // The song may have changed in the meantime
+                if trackID == self.lastTrackID { self.lastIsLiked = isLiked }
+                completion()
+            }
+        }
+
+        let spotify = SpotifyAuthManager.shared
+        spotify.checkIfTrackIsLiked(trackID: trackID) { isLiked in
             guard let isLiked = isLiked else {
                 DispatchQueue.main.async {
                     LoginWindowManager.showLoginWindow(with: self.preferences)
+                    completion()
                 }
                 return
             }
 
-            if isLiked {
-                SpotifyAuthManager.shared.removeTrackFromLiked(trackID: trackID)
-                self.lastIsLiked = false
+            let wanted = target(isLiked)
+            if wanted == isLiked {
+                finish(isLiked)
+            } else if wanted {
+                spotify.addTrackToLiked(trackID: trackID) { finish($0 ? wanted : isLiked) }
             } else {
-                SpotifyAuthManager.shared.addTrackToLiked(trackID: trackID)
-                self.lastIsLiked = true
+                spotify.removeTrackFromLiked(trackID: trackID) { finish($0 ? wanted : isLiked) }
             }
-        }
-    }
-
-    func likeTrack() {
-        guard let trackID = getCurrentTrackID(), lastTrackType == "track"
-        else { return }
-
-        SpotifyAuthManager.shared.checkIfTrackIsLiked(trackID: trackID) {
-            isLiked in
-            guard let isLiked = isLiked else {
-                DispatchQueue.main.async {
-                    LoginWindowManager.showLoginWindow(with: self.preferences)
-                }
-                return
-            }
-
-            if !isLiked {
-                SpotifyAuthManager.shared.addTrackToLiked(trackID: trackID)
-            }
-            self.lastIsLiked = true
-        }
-    }
-
-    func unlikeTrack() {
-        guard let trackID = getCurrentTrackID(), lastTrackType == "track"
-        else { return }
-
-        SpotifyAuthManager.shared.checkIfTrackIsLiked(trackID: trackID) {
-            isLiked in
-            guard let isLiked = isLiked else {
-                DispatchQueue.main.async {
-                    LoginWindowManager.showLoginWindow(with: self.preferences)
-                }
-                return
-            }
-
-            if isLiked {
-                SpotifyAuthManager.shared.removeTrackFromLiked(trackID: trackID)
-            }
-            self.lastIsLiked = false
         }
     }
 

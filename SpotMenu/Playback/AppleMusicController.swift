@@ -108,15 +108,18 @@ class AppleMusicController: MusicPlayerController {
         SpotMenu.openApp(bundleIdentifier: "com.apple.Music")
     }
 
-    func toggleLiked() {
+    func toggleLiked(completion: @escaping () -> Void) {
         print("Apple Music does not support liking tracks (yet).")
+        completion()
     }
 
-    func likeTrack() {
+    func likeTrack(completion: @escaping () -> Void) {
         print("Apple Music does not support liking tracks (yet).")
+        completion()
     }
 
-    func unlikeTrack() {
+    func unlikeTrack(completion: @escaping () -> Void) {
         print("Apple Music does not support unliking tracks (yet).")
+        completion()
     }
 }
