@@ -72,6 +72,24 @@ struct ArtworkColorTests {
     }
 }
 
+struct LiveActivityPillTests {
+    @Test func keepsItsSizeWhileTheCardIsOpen() {
+        let shown = NowPlayingState(
+            title: "Aire", artist: "Mecano", isPlaying: true, pill: PillLayout(textWidth: 40))
+        let next = NowPlayingState(
+            title: "Barco a Venus", artist: "Mecano", isPlaying: false,
+            pill: PillLayout(showsTitle: false, textWidth: 80))
+        func wanted(isHidden: Bool, isOpen: Bool) -> NowPlayingState? {
+            LiveActivityStep.wanted(next, shown: shown, isHidden: isHidden, isOpen: isOpen)
+        }
+        #expect(wanted(isHidden: false, isOpen: true)?.pill == shown.pill)
+        #expect(wanted(isHidden: false, isOpen: true)?.title == "Barco a Venus")
+        #expect(wanted(isHidden: true, isOpen: true)?.pill == shown.pill)
+        #expect(wanted(isHidden: false, isOpen: false)?.pill == next.pill)
+        #expect(wanted(isHidden: true, isOpen: false) == nil)
+    }
+}
+
 struct LiveActivityScrubberTests {
     @Test func followsTheMouseAndStaysInsideTheBar() {
         // As measured on macOS 27.3
@@ -81,6 +99,18 @@ struct LiveActivityScrubberTests {
         #expect(abs(LiveActivityScrubber.fraction(at: bar.midX, in: bar) - 0.5) < 0.001)
         #expect(LiveActivityScrubber.fraction(at: 0, in: bar) == 0)
         #expect(LiveActivityScrubber.fraction(at: 9999, in: bar) == 1)
+    }
+
+    @Test func knowsClicksOnTheSong() {
+        let song = LiveActivityScrubber.song(
+            inWindow: CGRect(x: 2444, y: 31, width: 408, height: 960))
+        // Clicks on the artwork that macOS missed
+        for click in [CGPoint(x: 2546, y: 86), CGPoint(x: 2606, y: 64), CGPoint(x: 2576, y: 66)] {
+            #expect(song.contains(click))
+        }
+        // The play button and the space beside the card
+        #expect(!song.contains(CGPoint(x: 2648, y: 150)))
+        #expect(!song.contains(CGPoint(x: 2470, y: 70)))
     }
 
     @Test func onlyLongTextScrolls() {

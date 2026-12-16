@@ -117,7 +117,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         // Clicks in the Live Activity
-        if url.host == "player" { return playbackModel.openMusicApp() }
+        if url.host == "player" || (url.host == "card" && liveActivityScrubber.clickedSong) {
+            return playbackModel.openMusicApp()
+        }
+        if url.host == "card" { return }
         if url.host == "settings" { return preferencesAction() }
         SpotifyAuthManager.shared.handleRedirect(url: url)
         NSApp.activate(ignoringOtherApps: true)
@@ -226,8 +229,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func scrubLiveActivity() {
-        guard menuBarPreferencesModel.useLiveActivity, playbackModel.totalTime > 1 else { return }
-        liveActivityScrubber.mouseDown { [weak self] fraction in
+        guard menuBarPreferencesModel.useLiveActivity else { return }
+        liveActivityScrubber.mouseDown(canSeek: playbackModel.totalTime > 1) {
+            [weak self] fraction in
             guard let self else { return }
             playbackModel.updatePlaybackPosition(to: fraction * playbackModel.totalTime)
             updateStatusItem()
@@ -251,6 +255,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             menuBarPreferencesModel.showArtist && !playbackModel.artist.isEmpty
             && (isPlaying || !menuBarPreferencesModel.hideArtistWhenPaused)
         let showsWaveform = menuBarPreferencesModel.showLiveActivityWaveform
+        let scrollsText = menuBarPreferencesModel.scrollLongText
         manager.sync(
             enabled && !playbackModel.title.isEmpty
                 ? NowPlayingState(
@@ -261,18 +266,26 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     elapsed: playbackModel.currentTime,
                     date: playbackModel.currentTimeDate,
                     artwork: artwork,
-                    showsTitle: showsTitle,
-                    showsArtist: showsArtist,
-                    // Something has to be there to click
-                    showsArtwork: menuBarPreferencesModel.showLiveActivityArtwork
-                        || !(showsTitle || showsArtist || showsWaveform),
-                    showsWaveform: showsWaveform,
+                    pill: PillLayout(
+                        showsTitle: showsTitle,
+                        showsArtist: showsArtist,
+                        // Something has to be there to click
+                        showsArtwork: menuBarPreferencesModel.showLiveActivityArtwork
+                            || !(showsTitle || showsArtist || showsWaveform),
+                        showsWaveform: showsWaveform,
+                        textWidth: max(
+                            showsTitle
+                                ? LiveActivityLine.pillTitle.usedWidth(
+                                    playbackModel.title, scrolls: scrollsText) : 0,
+                            showsArtist
+                                ? LiveActivityLine.pillArtist.usedWidth(
+                                    playbackModel.artist, scrolls: scrollsText) : 0)),
                     animatesWaveform: menuBarPreferencesModel.animateWaveform,
                     animatesCardWaveform: menuBarPreferencesModel.animateCardWaveform,
                     canLike: playbackModel.isLikingImplemented
                         && musicPlayerPreferencesModel.likingEnabled,
                     isLiked: playbackModel.isLiked == true,
-                    scrollsText: menuBarPreferencesModel.scrollLongText,
+                    scrollsText: scrollsText,
                     scrollsCardText: menuBarPreferencesModel.scrollLongCardText,
                     scrollStep: scroll.step,
                     scrollSteps: scroll.steps

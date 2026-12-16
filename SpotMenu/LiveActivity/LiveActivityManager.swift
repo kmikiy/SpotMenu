@@ -4,6 +4,22 @@ import AppKit
 enum LiveActivityStep: Equatable {
     case nothing, start, update, end
 
+    /// The card hangs below the pill, so while it is open the pill keeps its size and
+    /// stays. Otherwise the card would move, or close, on a click on next or pause.
+    static func wanted(
+        _ state: NowPlayingState?,
+        shown: NowPlayingState?,
+        isHidden: Bool,
+        isOpen: @autoclosure () -> Bool
+    ) -> NowPlayingState? {
+        guard var state else { return nil }
+        guard let shown, isHidden || state.pill != shown.pill, isOpen() else {
+            return isHidden ? nil : state
+        }
+        state.pill = shown.pill
+        return state
+    }
+
     /// macOS ends a Live Activity after 8 hours, so replace it before that.
     static let renewAfter: TimeInterval = 7 * 60 * 60
 
@@ -63,7 +79,9 @@ final class LiveActivityManager {
         if state?.isPlaying == true { playedAt = Date() }
         // Not at once, so that a pause in the open card can be undone there.
         let isHidden = hidesWhenPaused && Date().timeIntervalSince(playedAt) > 3
-        let wanted = isHidden ? nil : state
+        let wanted = LiveActivityStep.wanted(
+            state, shown: shown, isHidden: isHidden,
+            isOpen: LiveActivityScrubber.cardWindow() != nil)
         let age = Date().timeIntervalSince(startedAt)
 
         if let state = activity?.activityState,

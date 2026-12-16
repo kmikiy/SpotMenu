@@ -10,10 +10,16 @@ import AppKit
 final class LiveActivityScrubber {
     private var panel: NSPanel?
     private var monitor: Any?
+    /// Whether the last click was on the artwork or the text next to it.
+    private(set) var clickedSong = false
 
     /// The card is centered at the top of its window, which is as large as cards can get.
     nonisolated static func bar(inWindow window: CGRect) -> CGRect {
         CGRect(x: window.midX - 86.4, y: window.minY + 88 - 5, width: 172.8, height: 10)
+    }
+
+    nonisolated static func song(inWindow window: CGRect) -> CGRect {
+        CGRect(x: window.midX - 126.4, y: window.minY + 17, width: 216.6, height: 57)
     }
 
     nonisolated static func fraction(at x: CGFloat, in bar: CGRect) -> Double {
@@ -21,15 +27,17 @@ final class LiveActivityScrubber {
     }
 
     /// Call for every mouse down; `seek` gets a position from 0 to 1 on release.
-    func mouseDown(seek: @escaping (Double) -> Void) {
+    func mouseDown(canSeek: Bool, seek: @escaping (Double) -> Void) {
         guard monitor == nil, let top = NSScreen.screens.first?.frame.maxY else { return }
         // Windows are measured from the top, the mouse from the bottom.
         func mouse() -> CGPoint {
             CGPoint(x: NSEvent.mouseLocation.x, y: top - NSEvent.mouseLocation.y)
         }
-        guard let window = Self.cardWindow(at: mouse()) else { return }
+        clickedSong = false
+        guard let window = Self.cardWindow() else { return }
+        clickedSong = Self.song(inWindow: window).contains(mouse())
         let bar = Self.bar(inWindow: window)
-        guard bar.insetBy(dx: -6, dy: -7).contains(mouse()) else { return }
+        guard canSeek, bar.insetBy(dx: -6, dy: -7).contains(mouse()) else { return }
 
         let view = BarView(frame: NSRect(origin: .zero, size: bar.size))
         view.fraction = Self.fraction(at: mouse().x, in: bar)
@@ -71,14 +79,16 @@ final class LiveActivityScrubber {
         }
     }
 
-    private static func cardWindow(at point: CGPoint) -> CGRect? {
+    /// The open card's window, or nil while it is closed.
+    static func cardWindow() -> CGRect? {
         let windows =
             CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]
         for window in windows ?? [] {
             guard window[kCGWindowOwnerName as String] as? String == "MenuBarAgent",
                 let bounds = window[kCGWindowBounds as String] as? NSDictionary,
                 let frame = CGRect(dictionaryRepresentation: bounds),
-                frame.contains(point), frame.height > 100, frame.width < 600
+                // Its menus are shorter.
+                frame.height > 400, frame.width < 600
             else { continue }
             return frame
         }

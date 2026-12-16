@@ -12,11 +12,7 @@ struct NowPlayingState: Codable, Hashable {
     var elapsed: TimeInterval = 0
     var date = Date()
     var artwork: SavedArtwork? = nil
-    /// In the pill. The opened card always shows everything.
-    var showsTitle = true
-    var showsArtist = true
-    var showsArtwork = true
-    var showsWaveform = true
+    var pill = PillLayout()
     var animatesWaveform = false
     var animatesCardWaveform = true
     var canLike = false
@@ -39,8 +35,7 @@ struct NowPlayingState: Codable, Hashable {
         return title == other.title && artist == other.artist
             && isPlaying == other.isPlaying && duration == other.duration
             && artwork == other.artwork
-            && showsTitle == other.showsTitle && showsArtist == other.showsArtist
-            && showsArtwork == other.showsArtwork && showsWaveform == other.showsWaveform
+            && pill == other.pill
             && animatesWaveform == other.animatesWaveform
             && animatesCardWaveform == other.animatesCardWaveform
             && scrollsText == other.scrollsText && scrollsCardText == other.scrollsCardText
@@ -50,10 +45,24 @@ struct NowPlayingState: Codable, Hashable {
     }
 }
 
+/// What decides the pill's size. The opened card always shows everything.
+struct PillLayout: Codable, Hashable {
+    var showsTitle = true
+    var showsArtist = true
+    var showsArtwork = true
+    var showsWaveform = true
+    var textWidth = LiveActivityLine.pillTitle.width
+
+    /// Alone, the artwork goes where everything else is, see CompactText.
+    var hasLeadingArtwork: Bool {
+        showsArtwork && (showsTitle || showsArtist || showsWaveform)
+    }
+}
+
 /// The Live Activity's text. The app needs to know too whether it fits.
 struct LiveActivityLine {
     let font: NSFont
-    let width: CGFloat
+    var width: CGFloat
 
     static let pillTitle = Self(font: .systemFont(ofSize: 12, weight: .semibold), width: 96)
     static let pillArtist = Self(font: .systemFont(ofSize: 11), width: 96)
@@ -62,6 +71,17 @@ struct LiveActivityLine {
 
     /// Between the end of scrolling text and its repetition.
     static let gap: CGFloat = 30
+
+    /// As wide as what is seen of the text. Cut off, it ends a bit before the limit.
+    func usedWidth(_ text: String, scrolls: Bool) -> CGFloat {
+        if fits(text) { return textWidth(text) }
+        if scrolls { return width }
+        let line = { CTLineCreateWithAttributedString(
+            NSAttributedString(string: $0, attributes: [.font: font])) }
+        guard let cut = CTLineCreateTruncatedLine(line(text), width, .end, line("…"))
+        else { return width }
+        return min(ceil(CTLineGetTypographicBounds(cut, nil, nil, nil)), width)
+    }
 
     func fits(_ text: String) -> Bool { textWidth(text) <= width }
 
