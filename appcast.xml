@@ -3,10 +3,10 @@
     <channel>
         <title>SpotMenu</title>
         <item>
-            <title>2.4.0</title>
-            <pubDate>Fri, 18 Dec 2026 16:25:46 +0000</pubDate>
-            <sparkle:version>v566:cc1eb8e</sparkle:version>
-            <sparkle:shortVersionString>2.4.0</sparkle:shortVersionString>
+            <title>2.4.1</title>
+            <pubDate>Fri, 18 Dec 2026 20:49:47 +0000</pubDate>
+            <sparkle:version>v570:fdb09a8</sparkle:version>
+            <sparkle:shortVersionString>2.4.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <sparkle:fullReleaseNotesLink>https://github.com/kmikiy/SpotMenu/releases</sparkle:fullReleaseNotesLink>
             <description><![CDATA[
@@ -27,9 +27,10 @@
                     <li>Keyboard shortcuts can be recorded on macOS 26 and 27</li>
                     <li>The popover opens on the screen where you clicked</li>
                     <li>SpotMenu checks for updates by itself</li>
+                    <li>New in 2.4.1: the welcome window stays in front</li>
                 </ul>
             ]]></description>
-            <enclosure url="https://github.com/kmikiy/SpotMenu/releases/download/v2.4.0/SpotMenu.app.zip" length="3454508" type="application/octet-stream" sparkle:edSignature="NwCNRrrYdukNxehw2d9NSoPuBM5LtGE32igtkVpyUl+SudZCdr+Xi2hHiiBYhI1guGEdD6iHV1tHxtZZjbljBw=="/>
+            <enclosure url="https://github.com/kmikiy/SpotMenu/releases/download/v2.4.1/SpotMenu.app.zip" length="3454577" type="application/octet-stream" sparkle:edSignature="LlPPn4l5xn7RTNz7phbMMnsQ7HFOt3rz2KXa/nK83x8hENiSMkjPF4zkqDdcsdUC8cm/CNiaE32L/AbYadsFAw=="/>
         </item>
     </channel>
 </rss>
