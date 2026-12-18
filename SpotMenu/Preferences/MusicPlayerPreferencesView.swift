@@ -11,103 +11,85 @@ struct MusicPlayerPreferencesView: View {
     @State private var isSpotifyAuthenticated = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Form {
-                    Section {
-                        Picker("Preferred Player", selection: $model.preferredMusicApp) {
-                            ForEach(PreferredPlayer.allCases) { player in
-                                Text(player.displayName).tag(player)
-                            }
-                        }
-                    } header: {
-                        Text("Music Player")
-                    } footer: {
-                        Text(
-                            "\"Automatic\" selects the first available app at launch. If both Spotify and Apple Music are installed or running, Spotify is preferred."
-                        )
+        Form {
+            Section {
+                Picker("Preferred Player", selection: $model.preferredMusicApp) {
+                    ForEach(PreferredPlayer.allCases) { player in
+                        Text(player.displayName).tag(player)
                     }
                 }
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
+            } footer: {
+                Text(
+                    "\"Automatic\" picks the player that's running or installed, preferring Spotify."
+                )
+            }
 
-                if playbackModel.isLikingImplemented {
-                    Form {
-                        Section {
-                            Toggle("Enable Track Liking", isOn: $model.likingEnabled)
-                                .onChange(of: model.likingEnabled) { newValue in
-                                    if newValue && !isSpotifyAuthenticated {
-                                        LoginWindowManager.showLoginWindow(with: model)
-                                    }
-                                }
-
-                            if model.likingEnabled {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text("Spotify Client ID")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                    TextField(
-                                        "Enter Spotify Client ID",
-                                        text: Binding(
-                                            get: { model.spotifyClientID ?? "" },
-                                            set: { newValue in
-                                                let trimmed = newValue.trimmingCharacters(
-                                                    in: .whitespacesAndNewlines
-                                                )
-                                                model.spotifyClientID =
-                                                    trimmed.isEmpty ? nil : trimmed
-                                            }
-                                        )
-                                    )
-                                    .textFieldStyle(.roundedBorder)
-                                }
-
-                                HStack {
-                                    if showSpotifyConnectionTestResult {
-                                        HStack(spacing: 6) {
-                                            if isTestingSpotifyConnection {
-                                                ProgressView()
-                                                    .scaleEffect(0.5)
-                                                Text("Testing")
-                                            } else {
-                                                Image(systemName: connectionStatusIcon)
-                                                Text(connectionStatusText)
-                                            }
-                                        }
-                                        .foregroundColor(connectionStatusColor)
-                                        .font(.caption)
-                                    }
-
-                                    Spacer()
-
-                                    Button("Test Connection") {
-                                        testConnection()
-                                    }
-                                    .disabled(isTestingSpotifyConnection)
-
-                                    if !isSpotifyAuthenticated {
-                                        Button("Log In to Spotify") {
-                                            LoginWindowManager.showLoginWindow(with: model)
-                                        }
-                                    }
-                                }
-                                .padding(.top, 8)
+            if playbackModel.isLikingImplemented {
+                Section {
+                    Toggle("Enable Track Liking", isOn: $model.likingEnabled)
+                        .onChange(of: model.likingEnabled) { newValue in
+                            if newValue && !isSpotifyAuthenticated {
+                                LoginWindowManager.showLoginWindow(with: model)
                             }
-                        } header: {
-                            Text("Spotify Integration")
-                        } footer: {
-                            Text("Enable liking tracks requires a Spotify Client ID. You can create one at developer.spotify.com.")
+                        }
+
+                    if model.likingEnabled {
+                        TextField(
+                            "Spotify Client ID",
+                            text: Binding(
+                                get: { model.spotifyClientID ?? "" },
+                                set: { newValue in
+                                    let trimmed = newValue.trimmingCharacters(
+                                        in: .whitespacesAndNewlines
+                                    )
+                                    model.spotifyClientID = trimmed.isEmpty ? nil : trimmed
+                                }
+                            ),
+                            prompt: Text("Enter Spotify Client ID")
+                        )
+
+                        HStack {
+                            if showSpotifyConnectionTestResult {
+                                HStack(spacing: 6) {
+                                    if isTestingSpotifyConnection {
+                                        ProgressView()
+                                            .scaleEffect(0.5)
+                                        Text("Testing")
+                                    } else {
+                                        Image(systemName: connectionStatusIcon)
+                                        Text(connectionStatusText)
+                                    }
+                                }
+                                .foregroundColor(connectionStatusColor)
+                                .font(.caption)
+                            }
+
+                            Spacer()
+
+                            Button("Test Connection") {
+                                testConnection()
+                            }
+                            .disabled(isTestingSpotifyConnection)
+
+                            if !isSpotifyAuthenticated {
+                                Button("Log In to Spotify") {
+                                    LoginWindowManager.showLoginWindow(with: model)
+                                }
+                            }
                         }
                     }
-                    .formStyle(.grouped)
-                    .scrollContentBackground(.hidden)
+                } header: {
+                    Text("Spotify Liking")
+                } footer: {
+                    Text(
+                        "Liking needs a Spotify Client ID. You can create one at developer.spotify.com."
+                    )
                 }
             }
-        // The page scrolls; each form would scroll inside it too.
-        .scrollDisabled(true)
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
         .frame(maxWidth: 600)
-        .padding(20)
-    }
         .onAppear {
             SpotifyAuthManager.shared.checkAuthenticationStatus { isAuthed in
                 DispatchQueue.main.async {

@@ -12,93 +12,83 @@ struct GeneralPreferencesView: View {
     @State private var lastUpdateCheckDate: Date?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Form {
-                    Section {
-                        Toggle(
-                            "Open at Login",
-                            isOn: Binding(
-                                get: { opensAtLogin },
-                                set: { newValue in
-                                    do {
-                                        if newValue {
-                                            try SMAppService.mainApp.register()
-                                        } else {
-                                            try SMAppService.mainApp.unregister()
-                                        }
-                                        loginItemError = nil
-                                    } catch {
-                                        // Otherwise the switch just flips back with no reason given.
-                                        loginItemError = error.localizedDescription
-                                    }
-                                    readLoginItem()
+        Form {
+            Section {
+                Toggle(
+                    "Open at Login",
+                    isOn: Binding(
+                        get: { opensAtLogin },
+                        set: { newValue in
+                            do {
+                                if newValue {
+                                    try SMAppService.mainApp.register()
+                                } else {
+                                    try SMAppService.mainApp.unregister()
                                 }
-                            )
-                        )
-                        if needsApproval {
-                            Button("Open Login Items Settings") {
-                                SMAppService.openSystemSettingsLoginItems()
+                                loginItemError = nil
+                            } catch {
+                                // Otherwise the switch just flips back with no reason given.
+                                loginItemError = error.localizedDescription
                             }
+                            readLoginItem()
                         }
-                    } header: {
-                        Text("Startup")
-                    } footer: {
-                        if let loginItemError {
-                            Text("macOS didn't allow it: \(loginItemError)")
-                                .foregroundStyle(.red)
-                        } else if needsApproval {
-                            Text("Allow SpotMenu under Login Items in System Settings.")
-                        }
+                    )
+                )
+                if needsApproval {
+                    Button("Open Login Items Settings") {
+                        SMAppService.openSystemSettingsLoginItems()
                     }
                 }
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
-
-                Form {
-                    Section {
-                        Toggle(
-                            "Automatically Check for Updates",
-                            isOn: Binding(
-                                get: { automaticallyChecksForUpdates },
-                                set: { newValue in
-                                    automaticallyChecksForUpdates = newValue
-                                    updater.automaticallyChecksForUpdates = newValue
-                                }
-                            )
-                        )
-                        Toggle(
-                            "Automatically Download Updates",
-                            isOn: Binding(
-                                get: { automaticallyDownloadsUpdates },
-                                set: { newValue in
-                                    automaticallyDownloadsUpdates = newValue
-                                    updater.automaticallyDownloadsUpdates = newValue
-                                }
-                            )
-                        )
-                        .disabled(!automaticallyChecksForUpdates)
-                        LabeledContent(
-                            "Last Checked",
-                            value: lastUpdateCheckDate?.formatted(
-                                date: .abbreviated, time: .shortened) ?? "Never")
-                        Button("Check for Updates Now") {
-                            updater.checkForUpdates()
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                                lastUpdateCheckDate = updater.lastUpdateCheckDate
-                            }
-                        }
-                    } header: {
-                        Text("Software Updates")
-                    }
+            } header: {
+                Text("Startup")
+            } footer: {
+                if let loginItemError {
+                    Text("macOS didn't allow it: \(loginItemError)")
+                        .foregroundStyle(.red)
+                } else if needsApproval {
+                    Text("Allow SpotMenu under Login Items in System Settings.")
                 }
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
             }
-            .scrollDisabled(true)
-            .frame(maxWidth: 600)
-            .padding(20)
+
+            Section {
+                Toggle(
+                    "Automatically Check for Updates",
+                    isOn: Binding(
+                        get: { automaticallyChecksForUpdates },
+                        set: { newValue in
+                            automaticallyChecksForUpdates = newValue
+                            updater.automaticallyChecksForUpdates = newValue
+                        }
+                    )
+                )
+                Toggle(
+                    "Automatically Download Updates",
+                    isOn: Binding(
+                        get: { automaticallyDownloadsUpdates },
+                        set: { newValue in
+                            automaticallyDownloadsUpdates = newValue
+                            updater.automaticallyDownloadsUpdates = newValue
+                        }
+                    )
+                )
+                .disabled(!automaticallyChecksForUpdates)
+                LabeledContent(
+                    "Last Checked",
+                    value: lastUpdateCheckDate?.formatted(
+                        date: .abbreviated, time: .shortened) ?? "Never")
+                Button("Check for Updates Now") {
+                    updater.checkForUpdates()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                        lastUpdateCheckDate = updater.lastUpdateCheckDate
+                    }
+                }
+            } header: {
+                Text("Software Updates")
+            }
         }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .frame(maxWidth: 600)
         .onAppear {
             readLoginItem()
             automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates

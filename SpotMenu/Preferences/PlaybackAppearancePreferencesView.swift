@@ -6,90 +6,50 @@ struct PlaybackAppearancePreferencesView: View {
     @ObservedObject var playbackModel: PlaybackModel
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Form {
-                    Section {
-                        ColorPicker("Hover Tint Color", selection: Binding(
-                            get: { Color(model.hoverTintColor) },
-                            set: { model.hoverTintColor = NSColor($0) }
-                        ))
-
-                        Picker("Foreground Color", selection: $model.foregroundColor) {
-                            ForEach(
-                                PlaybackAppearancePreferencesModel.ForegroundColorOption
-                                    .allCases
-                            ) { option in
-                                Text(option.rawValue.capitalized).tag(option)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                    } header: {
-                        Text("Colors")
-                    } footer: {
-                        Text("Customize the color scheme for the playback window.")
-                    }
-                }
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
-
-                Form {
-                    Section {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text("Blur Intensity")
-                                Spacer()
-                                Text(String(format: "%.0f%%", model.blurIntensity * 100))
-                                    .foregroundStyle(.secondary)
-                                    .font(.caption)
-                            }
-                            Slider(value: $model.blurIntensity, in: 0...1)
-                        }
-
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text("Hover Tint Opacity")
-                                Spacer()
-                                Text(String(format: "%.0f%%", model.hoverTintOpacity * 100))
-                                    .foregroundStyle(.secondary)
-                                    .font(.caption)
-                            }
-                            Slider(value: $model.hoverTintOpacity, in: 0...1)
-                        }
-                    } header: {
-                        Text("Effects")
-                    } footer: {
-                        Text("Adjust blur and tint intensity for the playback window.")
-                    }
-                }
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
-
-                Form {
-                    Section {
-                        HStack {
-                            Spacer()
-                            PlaybackView(
-                                model: playbackModel,
-                                preferences: model,
-                                musicPlayerPreferencesModel: musicPlayerPreferencesModel
-                            )
-                            Spacer()
-                        }
-                    } header: {
-                        Text("Preview")
-                    } footer: {
-                        Text("Live preview of the playback window with your current settings.")
-                    }
-                }
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
+        Form {
+            Section("Preview") {
+                PlaybackView(
+                    model: playbackModel,
+                    preferences: model,
+                    musicPlayerPreferencesModel: musicPlayerPreferencesModel
+                )
+                .frame(maxWidth: .infinity)
             }
-        // The page scrolls; each form would scroll inside it too.
-        .scrollDisabled(true)
+
+            Section("Colors") {
+                ColorPicker(
+                    "Hover Tint Color",
+                    selection: Binding(
+                        get: { Color(model.hoverTintColor) },
+                        set: { model.hoverTintColor = NSColor($0) }
+                    ))
+                Picker("Foreground Color", selection: $model.foregroundColor) {
+                    ForEach(PlaybackAppearancePreferencesModel.ForegroundColorOption.allCases) {
+                        option in
+                        Text(option.rawValue.capitalized).tag(option)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+
+            Section("Effects") {
+                percentSlider("Blur Intensity", $model.blurIntensity)
+                percentSlider("Hover Tint Opacity", $model.hoverTintOpacity)
+            }
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
         .frame(maxWidth: 600)
-        .padding(20)
     }
+
+    private func percentSlider(_ title: String, _ value: Binding<Double>) -> some View {
+        LabeledContent(title) {
+            Slider(value: value, in: 0...1)
+            Text(value.wrappedValue, format: .percent.precision(.fractionLength(0)))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .frame(width: 40, alignment: .trailing)
+        }
     }
 }
 

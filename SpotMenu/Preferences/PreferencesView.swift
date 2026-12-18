@@ -3,7 +3,7 @@ import SwiftUI
 enum PreferencesSection: String, CaseIterable, Identifiable {
     case general = "General"
     case player = "Player"
-    case appearance = "Appearance"
+    case appearance = "Popover"
     case menuBar = "Menu Bar"
     case shortcuts = "Shortcuts"
     case about = "About"
@@ -17,7 +17,7 @@ enum PreferencesSection: String, CaseIterable, Identifiable {
         case .player:
             return "music.note"
         case .appearance:
-            return "paintbrush"
+            return "macwindow"
         case .menuBar:
             return "menubar.rectangle"
         case .shortcuts:
