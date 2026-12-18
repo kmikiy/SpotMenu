@@ -392,6 +392,7 @@ private struct PlayerCard: View {
 ///
 /// Not with a delay: on the real card, the button then got stuck. Instead, masks are moved and
 /// enlarged so far that they only uncover the old icon at the end of a long animation.
+/// 2 seconds is the most that macOS allows. Linear, as easing out would uncover it sooner.
 /// The shrinking icon is a copy, because the real one is hidden in the meantime.
 private struct SwapStyle<Icon: View, Swapped: View>: ButtonStyle {
     let area: CGFloat
@@ -425,7 +426,7 @@ private struct SwapStyle<Icon: View, Swapped: View>: ButtonStyle {
             }
             .animation(
                 isPressed
-                    ? .linear(duration: 0.001) : .timingCurve(0.05, 1, 0.05, 1, duration: 1.9),
+                    ? .linear(duration: 0.001) : .linear(duration: 2),
                 value: isPressed)
             // Below 0 it's invisible, so it waits until the old icon is gone.
             .opacity(isPressed ? -1 : 1)
