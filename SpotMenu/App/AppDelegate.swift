@@ -4,6 +4,8 @@ import SwiftUI
 
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Stays above the preferences models, which read what this prepares.
+    private let welcome = Welcome.prepare()
     var statusItem: NSStatusItem!
     var statusItemModel = StatusItemModel()
     var playbackAppearancePreferencesModel =
@@ -108,6 +110,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             .objectWillChange.sink { [weak self] _ in
                 self?.updateStatusItem()
             }
+
+        // Nobody could answer during the tests
+        if let welcome, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            DispatchQueue.main.async { welcome.ask(self.playbackAppearancePreferencesModel) }
+        }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

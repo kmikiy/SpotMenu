@@ -184,11 +184,13 @@ class MenuBarPreferencesModel: ObservableObject {
         let defaults = UserDefaults.standard
 
         useLiveActivity = defaults.bool(forKey: "menuBar.useLiveActivity")
-        animateWaveform = defaults.bool(forKey: "menuBar.animateWaveform")
+        animateWaveform =
+            defaults.object(forKey: "menuBar.animateWaveform") as? Bool ?? true
         scrollLongText = defaults.bool(forKey: "menuBar.scrollLongText")
         animateCardWaveform =
             defaults.object(forKey: "menuBar.animateCardWaveform") as? Bool ?? true
-        scrollLongCardText = defaults.bool(forKey: "menuBar.scrollLongCardText")
+        scrollLongCardText =
+            defaults.object(forKey: "menuBar.scrollLongCardText") as? Bool ?? true
         showLiveActivityArtwork =
             defaults.object(forKey: "menuBar.showLiveActivityArtwork") as? Bool ?? true
         showLiveActivityWaveform =

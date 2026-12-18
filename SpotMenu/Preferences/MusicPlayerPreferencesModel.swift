@@ -85,7 +85,8 @@ class MusicPlayerPreferencesModel: ObservableObject {
             defaults.object(forKey: "musicPlayer.likingEnabled") as? Bool ?? true
 
         spotifyClientID = defaults.string(forKey: "spotify.clientID")
-        showTitleFirst = defaults.bool(forKey: "musicPlayer.showTitleFirst")
+        showTitleFirst =
+            defaults.object(forKey: "musicPlayer.showTitleFirst") as? Bool ?? true
 
         if let storedRaw = defaults.string(
             forKey: "spotify.longFormTitleStyle"

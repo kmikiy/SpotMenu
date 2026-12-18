@@ -351,3 +351,24 @@ struct PanelPositionTests {
         #expect(Position.nearest(to: 900) == .bottom)
     }
 }
+
+struct WelcomeTests {
+    @Test func onlyExistingUsersKeepTheOldDefaults() throws {
+        let domain = "WelcomeTests"
+        let defaults = try #require(UserDefaults(suiteName: domain))
+        defaults.removePersistentDomain(forName: domain)
+        defer { defaults.removePersistentDomain(forName: domain) }
+
+        #expect(Welcome.prepare(defaults, isUpdate: false) == .newUser)
+        #expect(defaults.object(forKey: "playback.design") == nil)
+        #expect(Welcome.prepare(defaults, isUpdate: true) == nil)
+
+        defaults.removePersistentDomain(forName: domain)
+        defaults.set(true, forKey: "musicPlayer.showTitleFirst")
+        #expect(Welcome.prepare(defaults, isUpdate: true) == .update)
+        #expect(defaults.string(forKey: "playback.design") == "Original")
+        #expect(defaults.object(forKey: "playback.showVolumeControl") as? Bool == false)
+        // Their own choice stays
+        #expect(defaults.bool(forKey: "musicPlayer.showTitleFirst"))
+    }
+}

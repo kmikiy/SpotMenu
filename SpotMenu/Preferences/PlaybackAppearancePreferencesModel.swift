@@ -131,9 +131,10 @@ class PlaybackAppearancePreferencesModel: ObservableObject {
             ?? 0.3
         likingEnabled =
             defaults.object(forKey: "playback.likingEnabled") as? Bool ?? true
-        showVolumeControl = defaults.bool(forKey: "playback.showVolumeControl")
+        showVolumeControl =
+            defaults.object(forKey: "playback.showVolumeControl") as? Bool ?? true
         design =
-            defaults.string(forKey: "playback.design").flatMap(Design.init) ?? .original
+            defaults.string(forKey: "playback.design").flatMap(Design.init) ?? .liquidGlass
         panelPosition =
             (defaults.object(forKey: "playback.panelPosition") as? Int)
             .flatMap(PanelPosition.init) ?? .bottom
