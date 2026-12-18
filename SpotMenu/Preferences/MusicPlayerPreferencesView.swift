@@ -9,6 +9,7 @@ struct MusicPlayerPreferencesView: View {
     @State private var spotifyConnectionTestResult: Bool?
     @State private var showSpotifyConnectionTestResult = false
     @State private var isSpotifyAuthenticated = false
+    @State private var isChoosingFolder = false
 
     var body: some View {
         Form {
@@ -86,10 +87,32 @@ struct MusicPlayerPreferencesView: View {
                     )
                 }
             }
+
+            if playbackModel.playerType == .spotify {
+                Section {
+                    LabeledContent("Custom Folder") {
+                        Text(model.localFilesFolder?.lastPathComponent ?? "None")
+                            .help(model.localFilesFolder?.path ?? "")
+                        if model.localFilesFolder != nil {
+                            Button("Remove") { model.localFilesFolder = nil }
+                        }
+                        Button("Choose…") { isChoosingFolder = true }
+                    }
+                } header: {
+                    Text("Album Art for Local Files")
+                } footer: {
+                    Text(
+                        "Spotify doesn't share the album art of local files. SpotMenu reads it from the files in Downloads, Music and the folder you choose."
+                    )
+                }
+            }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .frame(maxWidth: 600)
+        .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
+            if let folder = try? result.get() { model.localFilesFolder = folder }
+        }
         .onAppear {
             SpotifyAuthManager.shared.checkAuthenticationStatus { isAuthed in
                 DispatchQueue.main.async {

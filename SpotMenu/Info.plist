@@ -10,6 +10,8 @@
 	<string>$(DEVELOPMENT_TEAM).com.github.kmikiy.SpotMenu</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>This app needs permission to control Spotify / Apple Music using AppleScript.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>SpotMenu reads the album art of Spotify's local files from this folder.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

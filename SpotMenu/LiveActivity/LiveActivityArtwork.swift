@@ -16,7 +16,7 @@ final class LiveActivityArtwork {
     /// update. Every song gets its own name, which makes the artwork flip.
     func artwork(for model: PlaybackModel) -> SavedArtwork? {
         let track =
-            "\(model.artist)|\(model.title)|\(model.imageURL?.absoluteString ?? "")"
+            "\(model.artist)|\(model.title)|\(model.imageURL?.absoluteString ?? "")|\(model.image != nil)"
         if track != self.track {
             self.track = track
             loadingUntil = Date().addingTimeInterval(0.5)

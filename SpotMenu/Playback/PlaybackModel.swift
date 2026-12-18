@@ -5,7 +5,7 @@ extension Notification.Name {
     static let contentModelDidUpdate = Notification.Name(
         "PlaybackModelDidUpdate"
     )
-    static let likedDidLoad = Notification.Name("SpotifyLikedDidLoad")
+    static let trackDetailsDidLoad = Notification.Name("SpotifyTrackDetailsDidLoad")
 }
 
 enum PlayerType {
@@ -146,7 +146,7 @@ class PlaybackModel: ObservableObject {
         }
 
         NotificationCenter.default.addObserver(
-            forName: .likedDidLoad, object: nil, queue: .main
+            forName: .trackDetailsDidLoad, object: nil, queue: .main
         ) { [weak self] _ in
             self?.fetchInfo()
         }

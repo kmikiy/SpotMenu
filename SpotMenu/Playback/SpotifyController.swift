@@ -8,6 +8,7 @@ class SpotifyController: MusicPlayerController {
     private var longFormInfoCache =
         LRUCache<String, LongFormInfo>(capacity: 100)
     private var pendingLongFormFetches = Set<String>()
+    private var localCover: (key: String, image: Image?)?
 
     private let preferences: MusicPlayerPreferencesModel
 
@@ -44,7 +45,6 @@ class SpotifyController: MusicPlayerController {
 
         let title = parts[0]
         let artist = parts[1]
-        let imageURL = URL(string: parts[2])
         let totalTime = (Double(parts[3]) ?? 1000) / 1000.0
         let currentTime =
             Double(parts[4].replacingOccurrences(of: ",", with: ".")) ?? 0
@@ -62,6 +62,7 @@ class SpotifyController: MusicPlayerController {
         default: longFormKind = nil
         }
         let isTrack = trackType == "track"
+        let isLocalFile = trackType == "local"
         lastTrackType = trackType
 
         var isLikedResult: Bool? = lastIsLiked
@@ -109,7 +110,7 @@ class SpotifyController: MusicPlayerController {
                     else { return }
                     self.lastIsLiked = isLiked
                     NotificationCenter.default.post(
-                        name: .likedDidLoad, object: nil)
+                        name: .trackDetailsDidLoad, object: nil)
                 }
             }
         }
@@ -118,13 +119,37 @@ class SpotifyController: MusicPlayerController {
             artist: artist,
             title: title,
             isPlaying: isPlaying,
-            imageURL: imageURL,
+            // Spotify answers "missing value" for local files, which makes a valid URL.
+            imageURL: isLocalFile ? nil : URL(string: parts[2]),
             totalTime: totalTime,
             currentTime: min(currentTime, totalTime),
-            image: nil,
+            image: isLocalFile
+                ? cover(ofLocalFile: trackURI, title: title, artist: artist, duration: totalTime)
+                : nil,
             isLiked: isLikedResult,
             longFormInfo: longFormInfo
         )
+    }
+
+    /// nil while it's being looked for, and when there is none.
+    private func cover(
+        ofLocalFile uri: String, title: String, artist: String, duration: Double
+    ) -> Image? {
+        let folder = preferences.localFilesFolder
+        let key = uri + (folder?.path ?? "")
+        if localCover?.key != key {
+            localCover = (key, nil)
+            Task.detached {
+                let cover = await LocalFileCover.find(
+                    title: title, artist: artist, duration: duration, alsoIn: folder)
+                await MainActor.run {
+                    guard let cover, self.localCover?.key == key else { return }
+                    self.localCover?.image = Image(nsImage: cover)
+                    NotificationCenter.default.post(name: .trackDetailsDidLoad, object: nil)
+                }
+            }
+        }
+        return localCover?.image
     }
 
     func togglePlayPause() {
