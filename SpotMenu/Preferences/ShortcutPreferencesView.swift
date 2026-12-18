@@ -21,63 +21,30 @@ struct ShortcutPreferencesView: View {
     @ObservedObject var musicPlayerPreferencesModel: MusicPlayerPreferencesModel
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Form {
-                    Section {
-                        ForEach(MediaAction.allCases) { action in
-                            HStack {
-                                Text(action.rawValue)
-                                Spacer()
-                                KeyboardShortcuts.Recorder(for: action.shortcutName)
-                            }
-                        }
-                    } header: {
-                        Text("Playback Controls")
-                    } footer: {
-                        Text("Set keyboard shortcuts for controlling music playback.")
-                    }
-                }
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
-
-                if model.isLikingImplemented
-                    && musicPlayerPreferencesModel.likingEnabled
-                {
-                    Form {
-                        Section {
-                            HStack {
-                                Text("Like Track")
-                                Spacer()
-                                KeyboardShortcuts.Recorder(for: .likeTrack)
-                            }
-
-                            HStack {
-                                Text("Unlike Track")
-                                Spacer()
-                                KeyboardShortcuts.Recorder(for: .unlikeTrack)
-                            }
-
-                            HStack {
-                                Text("Toggle Like")
-                                Spacer()
-                                KeyboardShortcuts.Recorder(for: .toggleLike)
-                            }
-                        } header: {
-                            Text("Track Liking")
-                        } footer: {
-                            Text("Set keyboard shortcuts for liking and unliking tracks.")
-                        }
-                    }
-                    .formStyle(.grouped)
-                    .scrollContentBackground(.hidden)
+        Form {
+            Section("Playback") {
+                ForEach(MediaAction.allCases) { action in
+                    recorder(action.rawValue, action.shortcutName)
                 }
             }
-        // The page scrolls; each form would scroll inside it too.
-        .scrollDisabled(true)
+
+            if model.isLikingImplemented && musicPlayerPreferencesModel.likingEnabled {
+                Section("Liking") {
+                    recorder("Like Track", .likeTrack)
+                    recorder("Unlike Track", .unlikeTrack)
+                    recorder("Toggle Like", .toggleLike)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
         .frame(maxWidth: 600)
-        .padding(20)
     }
+
+    private func recorder(_ title: String, _ name: KeyboardShortcuts.Name) -> some View {
+        LabeledContent(title) {
+            KeyboardShortcuts.Recorder(for: name)
+        }
     }
 }
 

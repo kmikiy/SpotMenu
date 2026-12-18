@@ -64,19 +64,6 @@ struct AboutPreferencesView: View {
                 Divider()
                     .padding(.horizontal, 40)
 
-                // Description
-                VStack(spacing: 8) {
-                    Text("Spotify & Apple Music in your menu bar")
-                        .font(.headline)
-
-                    Text("Built with SwiftUI for macOS")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-
-                Divider()
-                    .padding(.horizontal, 40)
-
                 // Links
                 VStack(spacing: 12) {
                     Button(action: {
