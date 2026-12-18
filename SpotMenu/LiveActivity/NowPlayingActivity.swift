@@ -52,7 +52,7 @@ struct PillLayout: Codable, Hashable {
     var showsArtist = true
     var showsArtwork = true
     var showsWaveform = true
-    var textWidth = LiveActivityLine.pillTitle.width
+    var textWidth = LiveActivityLine.pillTop.width
 
     /// Alone, the artwork goes where everything else is, see CompactText.
     var hasLeadingArtwork: Bool {
@@ -65,10 +65,20 @@ struct LiveActivityLine {
     let font: NSFont
     var width: CGFloat
 
-    static let pillTitle = Self(font: .systemFont(ofSize: 12, weight: .semibold), width: 96)
-    static let pillArtist = Self(font: .systemFont(ofSize: 11), width: 96)
-    static let cardTitle = Self(font: .systemFont(ofSize: 16, weight: .semibold), width: 188)
-    static let cardArtist = Self(font: .systemFont(ofSize: 15), width: 188)
+    static let pillTop = Self(font: .systemFont(ofSize: 12, weight: .semibold), width: 96)
+    static let pillBottom = Self(font: .systemFont(ofSize: 11), width: 96)
+    static let cardTop = Self(font: .systemFont(ofSize: 16, weight: .semibold), width: 188)
+    static let cardBottom = Self(font: .systemFont(ofSize: 15), width: 188)
+
+    /// What to show, top line first. A single line gets the top one's style.
+    static func order(title: String, artist: String, titleFirst: Bool) -> [String] {
+        (titleFirst ? [title, artist] : [artist, title]).filter { !$0.isEmpty }
+    }
+
+    /// As wide as the widest line.
+    static func pillWidth(_ texts: [String], scrolls: Bool) -> CGFloat {
+        zip([pillTop, pillBottom], texts).map { $0.usedWidth($1, scrolls: scrolls) }.max() ?? 0
+    }
 
     /// Between the end of scrolling text and its repetition.
     static let gap: CGFloat = 30
@@ -90,10 +100,9 @@ struct LiveActivityLine {
     func lap(_ text: String) -> CGFloat { textWidth(text) + Self.gap }
 
     /// The system limits animations to 2 seconds, so slow scrolling takes several.
-    static func scrollSteps(title: String, artist: String, inPill: Bool, inCard: Bool) -> Int {
-        let pill = inPill ? [(pillTitle, title), (pillArtist, artist)] : []
-        let card = inCard ? [(cardTitle, title), (cardArtist, artist)] : []
-        let laps = (pill + card)
+    static func scrollSteps(pill: [String], card: [String]) -> Int {
+        let lines = Array(zip([pillTop, pillBottom], pill)) + zip([cardTop, cardBottom], card)
+        let laps = lines
             .filter { !$0.fits($1) }
             .map { $0.lap($1) }
         return Int(((laps.max() ?? 0) / 80).rounded(.up))

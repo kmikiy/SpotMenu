@@ -48,6 +48,11 @@ private struct CompactText: View {
     var body: some View {
         let pill = state.pill
         let hasText = pill.showsTitle || pill.showsArtist
+        // The next song may have no artist.
+        let lines = LiveActivityLine.order(
+            title: pill.showsTitle ? state.title : "",
+            artist: pill.showsArtist ? state.artist : "",
+            titleFirst: state.showsTitleFirst)
         HStack(spacing: 6) {
             if pill.showsArtwork && !pill.hasLeadingArtwork {
                 Artwork(artwork: state.artwork, size: 22)
@@ -55,12 +60,17 @@ private struct CompactText: View {
 
             if hasText {
                 VStack(alignment: .leading, spacing: -1) {
-                    if state.showsTitleFirst {
-                        title
-                        artist
-                    } else {
-                        artist
-                        title
+                    if let top = lines.first {
+                        ScrollingText(
+                            top, .pillTop, state, scrolls: state.scrollsText,
+                            width: pill.textWidth)
+                    }
+                    if lines.count > 1 {
+                        ScrollingText(
+                            lines[1], .pillBottom, state, scrolls: state.scrollsText,
+                            width: pill.textWidth
+                        )
+                        .foregroundStyle(.secondary)
                     }
                 }
                 .frame(width: pill.textWidth, alignment: .leading)
@@ -76,25 +86,6 @@ private struct CompactText: View {
         // also leaves out the 5 pt it adds there on screen, which are 6.25 here.
         .padding(.leading, pill.hasLeadingArtwork ? 4 : 12.25)
         .padding(.trailing, 6)
-    }
-
-    @ViewBuilder private var title: some View {
-        if state.pill.showsTitle {
-            ScrollingText(
-                state.title, .pillTitle, state, scrolls: state.scrollsText,
-                width: state.pill.textWidth)
-        }
-    }
-
-    @ViewBuilder private var artist: some View {
-        // The next song may have none.
-        if state.pill.showsArtist && !state.artist.isEmpty {
-            ScrollingText(
-                state.artist, .pillArtist, state, scrolls: state.scrollsText,
-                width: state.pill.textWidth
-            )
-            .foregroundStyle(.secondary)
-        }
     }
 }
 
@@ -314,6 +305,8 @@ private struct PlayerCard: View {
     let state: NowPlayingState
 
     var body: some View {
+        let lines = LiveActivityLine.order(
+            title: state.title, artist: state.artist, titleFirst: state.showsTitleFirst)
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 HStack(spacing: 14) {
@@ -321,15 +314,17 @@ private struct PlayerCard: View {
                         .scaleEffect(state.isPlaying ? 1 : 0.8)
                         .opacity(state.isPlaying ? 1 : 0.6)
                     VStack(alignment: .leading, spacing: 2) {
-                        if state.showsTitleFirst {
-                            title
-                            artist
-                        } else {
-                            artist
-                            title
+                        if let top = lines.first {
+                            ScrollingText(top, .cardTop, state, scrolls: state.scrollsCardText)
+                        }
+                        if lines.count > 1 {
+                            ScrollingText(
+                                lines[1], .cardBottom, state, scrolls: state.scrollsCardText
+                            )
+                            .foregroundStyle(.secondary)
                         }
                     }
-                    .frame(width: LiveActivityLine.cardTitle.width, alignment: .leading)
+                    .frame(width: LiveActivityLine.cardTop.width, alignment: .leading)
                 }
                 .allowsHitTesting(false)
                 .overlay {
@@ -387,15 +382,6 @@ private struct PlayerCard: View {
             .padding(.top, 6)
         }
         .frame(width: 316)
-    }
-
-    private var title: some View {
-        ScrollingText(state.title, .cardTitle, state, scrolls: state.scrollsCardText)
-    }
-
-    private var artist: some View {
-        ScrollingText(state.artist, .cardArtist, state, scrolls: state.scrollsCardText)
-            .foregroundStyle(.secondary)
     }
 
     private func skipButton(
