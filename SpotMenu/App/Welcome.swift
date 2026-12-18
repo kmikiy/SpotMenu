@@ -57,6 +57,9 @@ enum Welcome {
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false
+        // We may lose the focus: Sparkle quits right after restarting us, and so may the click on
+        // Live Activity, which hides the menu bar item
+        window.level = .floating
         window.center()
         Self.window = window
         window.makeKeyAndOrderFront(nil)
