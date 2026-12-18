@@ -20,6 +20,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private let liveActivityScrubber = LiveActivityScrubber()
     private var scroll = (text: "", step: 0, steps: 0)
     private var scrolling: Task<Void, Error>?
+    private var playedAt = Date.distantPast
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -130,11 +131,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         _ sender: NSApplication,
         hasVisibleWindows: Bool
     ) -> Bool {
-        guard #available(macOS 27.3, *), menuBarPreferencesModel.useLiveActivity
-        else { return true }
-
         // There may be nothing in the menu bar to click, so this is the way in.
-        LiveActivityManager.shared.showAgain()
+        if #available(macOS 27.3, *) { LiveActivityManager.shared.showAgain() }
         preferencesAction()
         return false
     }
@@ -296,15 +294,38 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     scrollStep: scroll.step,
                     scrollSteps: scroll.steps
                 ) : nil,
-            hidesWhenPaused: menuBarPreferencesModel.hideLiveActivityWhenPaused
+            hidesWhenPaused: menuBarPreferencesModel.hideWhenNotPlaying
         )
+    }
 
-        let showItem = !enabled || manager.needsFallback
-        if statusItem.isVisible != showItem { statusItem.isVisible = showItem }
+    /// Hidden while the Live Activity stands in for it, or while nothing plays if
+    /// the user chose that. Not at once, so a pause in the open popover can be undone.
+    nonisolated static func showsStatusItem(
+        usesLiveActivity: Bool, hidesWhenNotPlaying: Bool,
+        idleFor: TimeInterval, isOpen: Bool
+    ) -> Bool {
+        !usesLiveActivity && !(hidesWhenNotPlaying && idleFor > 3 && !isOpen)
+    }
+
+    private func updateVisibility() {
+        if playbackModel.isPlaying { playedAt = Date() }
+        var usesLiveActivity = false
+        if #available(macOS 27.3, *) {
+            usesLiveActivity =
+                menuBarPreferencesModel.useLiveActivity
+                && !LiveActivityManager.shared.needsFallback
+        }
+        let show = Self.showsStatusItem(
+            usesLiveActivity: usesLiveActivity,
+            hidesWhenNotPlaying: menuBarPreferencesModel.hideWhenNotPlaying,
+            idleFor: Date().timeIntervalSince(playedAt),
+            isOpen: popoverManager.isShown)
+        if statusItem.isVisible != show { statusItem.isVisible = show }
     }
 
     func updateStatusItem() {
         syncLiveActivity()
+        updateVisibility()
 
         // Update status item model first
         statusItemModel.artist = playbackModel.artist
