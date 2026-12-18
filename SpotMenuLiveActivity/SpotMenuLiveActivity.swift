@@ -352,9 +352,8 @@ private struct PlayerCard: View {
                             .font(.system(size: 18))
                             .foregroundStyle(.secondary)
                             .frame(width: 36, height: 36)
-                            .contentShape(.circle)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(CircleStyle())
                     .accessibilityLabel("SpotMenu Settings")
                 }
             }
@@ -460,6 +459,13 @@ private struct SkipStyle: ButtonStyle {
             .scaleEffect(size, anchor: x < 0 ? .leading : .trailing)
             .opacity(size)
             .offset(x: x * 9)
+    }
+}
+
+/// The same press circle as the other buttons.
+private struct CircleStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.pressCircle(configuration.isPressed)
     }
 }
 
