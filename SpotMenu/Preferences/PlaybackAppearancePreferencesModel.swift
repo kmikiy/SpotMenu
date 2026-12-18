@@ -62,6 +62,37 @@ class PlaybackAppearancePreferencesModel: ObservableObject {
         }
     }
 
+    @Published var design: Design {
+        didSet { UserDefaults.standard.set(design.rawValue, forKey: "playback.design") }
+    }
+
+    @Published var panelPosition: PanelPosition {
+        didSet { UserDefaults.standard.set(panelPosition.rawValue, forKey: "playback.panelPosition") }
+    }
+
+    /// Where the Liquid Glass panel is on the cover.
+    enum PanelPosition: Int {
+        case top, middle, bottom
+
+        /// From the top. The cover is 300 pt high, the panel with its margins 160.
+        var offset: CGFloat { CGFloat(rawValue) * 70 }
+
+        static func nearest(to offset: CGFloat) -> Self {
+            Self(rawValue: Int((min(max(offset, 0), 140) / 70).rounded()))!
+        }
+    }
+
+    var usesLiquidGlass: Bool {
+        if #available(macOS 26, *) { return design == .liquidGlass }
+        return false
+    }
+
+    enum Design: String, CaseIterable, Identifiable {
+        case original = "Original"
+        case liquidGlass = "Liquid Glass"
+        var id: String { rawValue }
+    }
+
     enum ForegroundColorOption: String, CaseIterable, Identifiable {
         case white, black
         var id: String { rawValue }
@@ -100,8 +131,11 @@ class PlaybackAppearancePreferencesModel: ObservableObject {
             ?? 0.3
         likingEnabled =
             defaults.object(forKey: "playback.likingEnabled") as? Bool ?? true
-        showVolumeControl =
-            defaults.object(forKey: "playback.showVolumeControl") as? Bool
-            ?? true
+        showVolumeControl = defaults.bool(forKey: "playback.showVolumeControl")
+        design =
+            defaults.string(forKey: "playback.design").flatMap(Design.init) ?? .original
+        panelPosition =
+            (defaults.object(forKey: "playback.panelPosition") as? Int)
+            .flatMap(PanelPosition.init) ?? .bottom
     }
 }

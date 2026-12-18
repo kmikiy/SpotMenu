@@ -2,6 +2,7 @@
 import ActivityKit
 import AppIntents
 import AppKit
+import SwiftUI
 
 struct NowPlayingState: Codable, Hashable {
     var title: String
@@ -170,5 +171,55 @@ struct PlaybackCommandIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         NotificationCenter.default.post(name: .playbackCommand, object: command)
         return .result()
+    }
+}
+
+// MARK: - Buttons, also used by the popover
+
+/// Like the system's own player: both triangles move on, the front one disappears and
+/// a new one appears behind them. Afterwards they look the same as before.
+struct SkipStyle: ButtonStyle {
+    let isForward: Bool
+    var size: CGFloat = 23
+    var area: CGFloat = 62
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isPressed = configuration.isPressed
+        ZStack {
+            triangle(x: -1, size: isPressed ? 0.05 : 1)
+            triangle(x: isPressed ? -1 : 1, size: 1)
+            triangle(x: 1, size: isPressed ? 1 : 0.05)
+        }
+        .animation(.release(isPressed), value: isPressed)
+        .scaleEffect(x: isForward ? 1 : -1)
+        .frame(width: area, height: area)
+        .pressCircle(isPressed)
+    }
+
+    private func triangle(x: CGFloat, size scale: CGFloat) -> some View {
+        Image(systemName: "play.fill")
+            .font(.system(size: size))
+            .scaleEffect(scale, anchor: x < 0 ? .leading : .trailing)
+            .opacity(scale)
+            .offset(x: x * size * 9 / 23)
+    }
+}
+
+extension Animation {
+    /// Pressing only prepares the start, so that short clicks show everything.
+    static func release(_ isPressed: Bool) -> Animation {
+        isPressed ? .linear(duration: 0.001) : .spring(duration: 0.3, bounce: 0)
+    }
+}
+
+extension View {
+    func pressCircle(_ isPressed: Bool) -> some View {
+        background {
+            Circle()
+                .fill(.primary)
+                .opacity(isPressed ? 0.07 : 0)
+                .animation(.easeOut(duration: isPressed ? 0.05 : 0.4), value: isPressed)
+        }
+        .contentShape(.circle)
     }
 }

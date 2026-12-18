@@ -37,7 +37,10 @@ class SpotifyController: MusicPlayerController {
                         set currentSec to player position
                         set isPlayingState to (player state is playing)
                         set trackId to id of current track
-                        set volumeLevel to sound volume
+                        set volumeLevel to ""
+                        try
+                            set volumeLevel to sound volume
+                        end try
                         return trackName & "|||SEP|||" & artistName & "|||SEP|||" & artworkUrl & "|||SEP|||" & durationSec & "|||SEP|||" & currentSec & "|||SEP|||" & isPlayingState & "|||SEP|||" & trackId & "|||SEP|||" & albumName & "|||SEP|||" & volumeLevel
                     else
                         return "NOT_RUNNING"
@@ -197,32 +200,23 @@ class SpotifyController: MusicPlayerController {
     }
 
     func toggleLiked(completion: @escaping () -> Void) {
-        changeLiked(to: { !$0 }, completion: completion)
+        changeLiked(to: nil, completion: completion)
     }
 
     func likeTrack(completion: @escaping () -> Void) {
-        changeLiked(to: { _ in true }, completion: completion)
+        changeLiked(to: true, completion: completion)
     }
 
     func unlikeTrack(completion: @escaping () -> Void) {
-        changeLiked(to: { _ in false }, completion: completion)
+        changeLiked(to: false, completion: completion)
     }
 
+    /// Nil means the opposite of what Spotify says. Only for when we don't know, as its
+    /// answer can be outdated for a while after a change.
     /// Calls `completion` on the main thread when Spotify has answered.
-    private func changeLiked(
-        to target: @escaping (Bool) -> Bool,
-        completion: @escaping () -> Void
-    ) {
+    private func changeLiked(to target: Bool?, completion: @escaping () -> Void) {
         guard let trackID = getCurrentTrackID(), lastTrackType == "track"
         else { return completion() }
-
-        func finish(_ isLiked: Bool) {
-            DispatchQueue.main.async {
-                // The song may have changed in the meantime
-                if trackID == self.lastTrackID { self.lastIsLiked = isLiked }
-                completion()
-            }
-        }
 
         /// The login window also says why Spotify refused.
         func fail() {
@@ -233,17 +227,22 @@ class SpotifyController: MusicPlayerController {
         }
 
         let spotify = SpotifyAuthManager.shared
-        spotify.checkIfTrackIsLiked(trackID: trackID) { isLiked in
-            guard let isLiked = isLiked else { return fail() }
-
-            let wanted = target(isLiked)
-            if wanted == isLiked {
-                finish(isLiked)
-            } else if wanted {
-                spotify.addTrackToLiked(trackID: trackID) { $0 ? finish(wanted) : fail() }
-            } else {
-                spotify.removeTrackFromLiked(trackID: trackID) { $0 ? finish(wanted) : fail() }
+        func send(_ wanted: Bool) {
+            let request = wanted ? spotify.addTrackToLiked : spotify.removeTrackFromLiked
+            request(trackID) { succeeded in
+                guard succeeded else { return fail() }
+                DispatchQueue.main.async {
+                    // The song may have changed in the meantime
+                    if trackID == self.lastTrackID { self.lastIsLiked = wanted }
+                    completion()
+                }
             }
+        }
+
+        if let target { return send(target) }
+        spotify.checkIfTrackIsLiked(trackID: trackID) { isLiked in
+            guard let isLiked else { return fail() }
+            send(!isLiked)
         }
     }
 

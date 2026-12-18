@@ -6,6 +6,9 @@ struct PlaybackView: View {
     @ObservedObject var preferences: PlaybackAppearancePreferencesModel
     @ObservedObject var musicPlayerPreferencesModel: MusicPlayerPreferencesModel
     @State private var isHovering = false
+    @State private var isVolumeOpen = false
+    @GestureState(resetTransaction: Transaction(animation: snap)) private var panelDrag: CGFloat = 0
+    private static let snap = Animation.spring(response: 0.35, dampingFraction: 0.8)
     @Environment(\.colorScheme) private var systemColorScheme
 
     var body: some View {
@@ -24,15 +27,79 @@ struct PlaybackView: View {
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.2)) {
                 isHovering = hovering
+                if !hovering { isVolumeOpen = false }
             }
         }
     }
 
     @ViewBuilder
     private var content: some View {
-        let blurRadius = isHovering ? preferences.blurIntensity * 10 : 0
+        if #available(macOS 26, *), preferences.design == .liquidGlass {
+            glassContent
+        } else {
+            artwork(blurred: isHovering)
+
+            if isHovering {
+                controlsOverlay
+            }
+        }
+    }
+
+    private var panelOffset: CGFloat {
+        min(max(preferences.panelPosition.offset + panelDrag, 0), 140)
+    }
+
+    @available(macOS 26, *)
+    private var glassContent: some View {
+        ZStack(alignment: .top) {
+            artwork(blurred: false)
+
+            if isHovering {
+                // Softens the cover behind the glass, or the letters on it fight with ours
+                artwork(blurred: false)
+                    .blur(radius: 3, opaque: true)
+                    .mask(alignment: .top) {
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .frame(width: 280, height: 140)
+                            .offset(y: panelOffset + 10)
+                    }
+                    .transition(.opacity)
+
+                GlassPlayerPanel(
+                    model: model,
+                    preferences: preferences,
+                    musicPlayerPreferencesModel: musicPlayerPreferencesModel
+                )
+                .contentShape(Rectangle())
+                .padding(10)
+                .offset(y: panelOffset)
+                .gesture(
+                    // Global, because the panel moves along
+                    DragGesture(minimumDistance: 5, coordinateSpace: .global)
+                        .updating($panelDrag) { drag, offset, _ in
+                            offset = drag.translation.height
+                        }
+                        .onEnded { drag in
+                            let end =
+                                preferences.panelPosition.offset
+                                + drag.predictedEndTranslation.height
+                            withAnimation(Self.snap) {
+                                preferences.panelPosition = .nearest(to: end)
+                            }
+                        }
+                )
+                .transition(.opacity)
+            }
+        }
+        // The cover has no size until it is loaded
+        .frame(width: 300, height: 300, alignment: .top)
+    }
+
+    @ViewBuilder
+    private func artwork(blurred: Bool) -> some View {
+        let blurRadius = blurred ? preferences.blurIntensity * 10 : 0
         let overlayColor =
-            isHovering
+            blurred
             ? adaptiveHoverTintColor.opacity(preferences.hoverTintOpacity)
             : nil
 
@@ -70,10 +137,6 @@ struct PlaybackView: View {
             .frame(width: 300, height: 300)
             .blur(radius: blurRadius)
             .overlay(overlayColor)
-        }
-
-        if isHovering {
-            controlsOverlay
         }
     }
 
@@ -117,26 +180,10 @@ struct PlaybackView: View {
                     .lineLimit(2)
                     .padding(.horizontal)
 
-                HStack(spacing: 10) {
-                    tappableIconButton(
-                        imageName: "backward.fill",
-                        imageSize: 30
-                    ) {
-                        model.skipBack()
-                    }
-
-                    tappableIconButton(
-                        imageName: model.isPlaying ? "pause.fill" : "play.fill",
-                        imageSize: 40
-                    ) {
-                        model.togglePlayPause()
-                    }
-
-                    tappableIconButton(imageName: "forward.fill", imageSize: 30)
-                    {
-                        model.skipForward()
-                    }
-                }
+                TransportButtons(
+                    model: model, skipSize: 20, playSize: 40, area: 72, spacing: 33
+                )
+                .frame(width: 300, height: 100)
                 .foregroundColor(preferences.foregroundColor.color)
 
                 Text(musicPlayerPreferencesModel.showTitleFirst ? model.artist : model.title)
@@ -156,114 +203,89 @@ struct PlaybackView: View {
                             get: { model.volume ?? 0 },
                             set: { model.setVolume($0) }
                         ),
-                        foregroundColor: preferences.foregroundColor.color,
-                        popupColorScheme: preferences.foregroundColor == .white
-                            ? .dark : .light,
+                        color: preferences.foregroundColor.color,
+                        barWidth: 92,
+                        isOpen: $isVolumeOpen,
                         onToggleMute: model.toggleMute
                     )
                 }
 
-                Text(
-                    formatTime(
-                        model.currentTime,
-                        styleMatching: model.totalTime
+                Group {
+                    Text(
+                        formatTime(
+                            model.currentTime,
+                            styleMatching: model.totalTime
+                        )
                     )
-                )
-                .font(.body.monospacedDigit())
-                .foregroundColor(preferences.foregroundColor.color)
-                .frame(alignment: .leading)
-                .fixedSize(horizontal: true, vertical: false)
+                    .font(.body.monospacedDigit())
+                    .foregroundColor(preferences.foregroundColor.color)
+                    .frame(alignment: .leading)
+                    .fixedSize(horizontal: true, vertical: false)
 
-                CustomSlider(
-                    value: Binding(
-                        get: { model.currentTime },
-                        set: { model.updatePlaybackPosition(to: $0) }
-                    ),
-                    range: 0...model.totalTime,
-                    foregroundColor: preferences.foregroundColor.color,
-                    trackColor: preferences.foregroundColor.color
-                )
-                .frame(maxWidth: .infinity)
+                    CustomSlider(
+                        value: Binding(
+                            get: { model.currentTime },
+                            set: { model.updatePlaybackPosition(to: $0) }
+                        ),
+                        range: 0...model.totalTime,
+                        foregroundColor: preferences.foregroundColor.color,
+                        trackColor: preferences.foregroundColor.color
+                    )
+                    .frame(maxWidth: .infinity)
 
-                Text(
-                    formatTime(model.totalTime, styleMatching: model.totalTime)
-                )
-                .font(.body.monospacedDigit())
-                .foregroundColor(preferences.foregroundColor.color)
-                .frame(alignment: .trailing)
-                .fixedSize(horizontal: true, vertical: false)
+                    Text(
+                        formatTime(model.totalTime, styleMatching: model.totalTime)
+                    )
+                    .font(.body.monospacedDigit())
+                    .foregroundColor(preferences.foregroundColor.color)
+                    .frame(alignment: .trailing)
+                    .fixedSize(horizontal: true, vertical: false)
 
-                if model.isLikingImplemented
-                    && musicPlayerPreferencesModel.likingEnabled
-                {
-                    Group {
-                        if model.isLikePending {
-                            ProgressView()
-                                .controlSize(.small)
-                                .frame(width: 20, height: 20)
-                        } else if let isLiked = model.isLiked {
-                            Button(action: {
-                                model.toggleLiked()
-                            }) {
-                                Image(
-                                    systemName: isLiked ? "heart.fill" : "heart"
-                                )
-                                .renderingMode(.template)
+                    if model.isLikingImplemented
+                        && musicPlayerPreferencesModel.likingEnabled
+                    {
+                        Button(action: model.toggleLiked) {
+                            Image(systemName: model.isLiked == true ? "heart.fill" : "heart")
                                 .resizable()
                                 .scaledToFit()
-                                .foregroundColor(
-                                    preferences.foregroundColor.color
-                                )
+                                .foregroundColor(preferences.foregroundColor.color)
                                 .frame(width: 20, height: 20)
-                            }
-                            .buttonStyle(.plain)
-                            .help("Toggle like status")
-                        } else {
-                            Button(action: {
-                                model.toggleLiked()  // triggers login
-                            }) {
-                                Image(systemName: "heart")
-                                    .renderingMode(.template)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .foregroundColor(
-                                        preferences.foregroundColor.color
-                                            .opacity(0.3)
-                                    )
-                                    .frame(width: 20, height: 20)
-                            }
-                            .buttonStyle(.plain)
-                            .help("Login to enable liking tracks")
+                                .opacity(model.isLiked == nil && !model.isLikePending ? 0.3 : 1)
                         }
+                        .buttonStyle(.plain)
+                        .help(
+                            model.isLiked == nil
+                                ? "Login to enable liking tracks" : "Toggle like status"
+                        )
                     }
                 }
+                .opacity(isVolumeOpen ? 0 : 1)
             }
             .padding(.horizontal)
             .padding(.bottom, 16)
-            .zIndex(1)  // keep the volume popup above the controls
 
         }
         .padding(.horizontal)
         .transition(.opacity)
     }
 
-    func formatTime(_ seconds: Double, styleMatching total: Double) -> String {
-        let s = Int(seconds)
-        let t = Int(total)
-        let (h, m, sec) = (s / 3600, (s % 3600) / 60, s % 60)
-        let (th, tm) = (t / 3600, (t % 3600) / 60)
-
-        if th > 0 {
-            return String(format: "%d:%02d:%02d", h, m, sec)
-        } else if tm >= 10 {
-            return String(format: "%02d:%02d", m, sec)
-        } else {
-            return String(format: "%d:%02d", m, sec)
-        }
-    }
-
     private var adaptiveHoverTintColor: Color {
         return Color(preferences.hoverTintColor)
+    }
+}
+
+func formatTime(_ seconds: Double, styleMatching total: Double) -> String {
+    let s = Int(seconds)
+    let t = Int(total)
+    let (h, m, sec) = (s / 3600, (s % 3600) / 60, s % 60)
+    let (th, tm) = (t / 3600, (t % 3600) / 60)
+
+    if th > 0 {
+        return String(format: "%d:%02d:%02d", h, m, sec)
+    } else if tm >= 10 {
+        return String(format: "%02d:%02d", m, sec)
+    } else {
+        return String(format: "%d:%02d", m, sec)
     }
 }
 
@@ -281,19 +303,57 @@ struct PlaybackView: View {
     )
 }
 
-@ViewBuilder
-func tappableIconButton(
-    imageName: String,
-    imageSize: CGFloat,
-    action: @escaping () -> Void
-) -> some View {
-    Button(action: action) {
-        Image(systemName: imageName)
+/// Previous, play or pause, and next. They move like the ones in the Live Activity.
+struct TransportButtons: View {
+    @ObservedObject var model: PlaybackModel
+    let skipSize: CGFloat
+    let playSize: CGFloat
+    let area: CGFloat
+    let spacing: CGFloat
+    var onlyNext = false
+
+    var body: some View {
+        HStack(spacing: spacing) {
+            Button(action: model.skipBack) {}
+                .buttonStyle(SkipStyle(isForward: false, size: skipSize, area: area))
+                .accessibilityLabel("Previous Track")
+                .opacity(onlyNext ? 0 : 1)
+            Button(action: model.togglePlayPause) {}
+                .buttonStyle(
+                    PlayPauseStyle(isPlaying: model.isPlaying, size: playSize, area: area)
+                )
+                .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
+                .opacity(onlyNext ? 0 : 1)
+            Button(action: model.skipForward) {}
+                .buttonStyle(SkipStyle(isForward: true, size: skipSize, area: area))
+                .accessibilityLabel("Next Track")
+        }
+    }
+}
+
+/// The old symbol shrinks away while the new one grows.
+private struct PlayPauseStyle: ButtonStyle {
+    let isPlaying: Bool
+    let size: CGFloat
+    let area: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        ZStack {
+            symbol("pause.fill", isShown: isPlaying)
+            symbol("play.fill", isShown: !isPlaying)
+        }
+        .frame(width: area, height: area)
+        .pressCircle(configuration.isPressed)
+    }
+
+    private func symbol(_ name: String, isShown: Bool) -> some View {
+        Image(systemName: name)
             .resizable()
             .scaledToFit()
-            .frame(width: imageSize, height: imageSize)
-            .padding(30)
-            .contentShape(Rectangle())
+            .frame(width: size, height: size)
+            .scaleEffect(isShown ? 1 : 0.01)
+            .opacity(isShown ? 1 : 0)
+            .animation(
+                isShown ? .easeInOut(duration: 0.3) : .easeIn(duration: 0.1), value: isShown)
     }
-    .buttonStyle(.plain)
 }

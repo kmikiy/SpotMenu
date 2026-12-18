@@ -30,6 +30,12 @@ class PopoverWindow: NSPanel {
         return true
     }
 
+    /// Liquid Glass turns dark and frosted in windows that aren't active, so always look active.
+    // ponytail: undocumented, without it the glass is only frosted again
+    @objc(_hasActiveAppearance) private func hasActiveAppearance() -> Bool {
+        true
+    }
+
     override var canBecomeMain: Bool {
         return false
     }
