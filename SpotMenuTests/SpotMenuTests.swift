@@ -372,3 +372,29 @@ struct WelcomeTests {
         #expect(defaults.bool(forKey: "musicPlayer.showTitleFirst"))
     }
 }
+
+struct HidingDefaultsTests {
+    @Test func followTheLiveActivityUntilChosen() throws {
+        guard MenuBarPreferencesModel.hasLiveActivity else { return }
+        let defaults = UserDefaults.standard
+        let keys = [
+            "menuBar.useLiveActivity", "menuBar.hideLiveActivityWhenPaused",
+            "menuBar.hideArtistWhenPaused", "menuBar.hideTitleWhenPaused",
+        ]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
+        keys.forEach { defaults.removeObject(forKey: $0) }
+
+        let model = MenuBarPreferencesModel()
+        #expect(!model.hideWhenNotPlaying)
+        model.useLiveActivity = true
+        #expect(model.hideWhenNotPlaying && model.hideArtistWhenPaused && model.hideTitleWhenPaused)
+        #expect(MenuBarPreferencesModel().hideWhenNotPlaying)
+
+        // A choice stays
+        model.hideArtistWhenPaused = true
+        model.useLiveActivity = false
+        #expect(!model.hideWhenNotPlaying && model.hideArtistWhenPaused)
+        #expect(!MenuBarPreferencesModel().hideWhenNotPlaying)
+    }
+}

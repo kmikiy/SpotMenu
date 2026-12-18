@@ -115,9 +115,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
             // Starts checking for updates
             _ = UpdaterManager.shared
-            if let welcome {
-                DispatchQueue.main.async { welcome.ask(self.playbackAppearancePreferencesModel) }
-            }
+            welcome?.show(
+                menuBarPreferencesModel, playbackAppearancePreferencesModel,
+                musicPlayerPreferencesModel)
         }
     }
 

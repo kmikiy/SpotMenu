@@ -5,6 +5,8 @@ struct PlaybackView: View {
     @ObservedObject var model: PlaybackModel
     @ObservedObject var preferences: PlaybackAppearancePreferencesModel
     @ObservedObject var musicPlayerPreferencesModel: MusicPlayerPreferencesModel
+    /// For a picture of one design, with its controls always visible.
+    var fixedDesign: PlaybackAppearancePreferencesModel.Design?
     @State private var isHovering = false
     @State private var isVolumeOpen = false
     @GestureState(resetTransaction: Transaction(animation: snap)) private var panelDrag: CGFloat = 0
@@ -32,14 +34,16 @@ struct PlaybackView: View {
         }
     }
 
+    private var showsControls: Bool { isHovering || fixedDesign != nil }
+
     @ViewBuilder
     private var content: some View {
-        if #available(macOS 26, *), preferences.design == .liquidGlass {
+        if #available(macOS 26, *), (fixedDesign ?? preferences.design) == .liquidGlass {
             glassContent
         } else {
-            artwork(blurred: isHovering)
+            artwork(blurred: showsControls)
 
-            if isHovering {
+            if showsControls {
                 controlsOverlay
             }
         }
@@ -54,7 +58,7 @@ struct PlaybackView: View {
         ZStack(alignment: .top) {
             artwork(blurred: false)
 
-            if isHovering {
+            if showsControls {
                 // Softens the cover behind the glass, or the letters on it fight with ours
                 artwork(blurred: false)
                     .blur(radius: 3, opaque: true)

@@ -35,6 +35,17 @@ class MenuBarPreferencesModel: ObservableObject {
                 useLiveActivity,
                 forKey: "menuBar.useLiveActivity"
             )
+            // Until the user decides, see `hidesByDefault`
+            let settings: [(String, ReferenceWritableKeyPath<MenuBarPreferencesModel, Bool>)] = [
+                ("menuBar.hideLiveActivityWhenPaused", \.hideWhenNotPlaying),
+                ("menuBar.hideArtistWhenPaused", \.hideArtistWhenPaused),
+                ("menuBar.hideTitleWhenPaused", \.hideTitleWhenPaused),
+            ]
+            for (key, setting) in settings where UserDefaults.standard.object(forKey: key) == nil {
+                self[keyPath: setting] = hidesByDefault
+                // That stored it as if it were the user's choice
+                UserDefaults.standard.removeObject(forKey: key)
+            }
         }
     }
     @Published var animateWaveform: Bool {
@@ -171,8 +182,14 @@ class MenuBarPreferencesModel: ObservableObject {
     }
 
     /// The stored choice, but only where the system supports it.
-    var showsLiveActivity: Bool {
-        if #available(macOS 27.3, *) { return useLiveActivity }
+    var showsLiveActivity: Bool { Self.hasLiveActivity && useLiveActivity }
+
+    /// The Live Activity comes and goes with the music. The menu bar item stays, so that the app
+    /// can be found.
+    private var hidesByDefault: Bool { showsLiveActivity }
+
+    static var hasLiveActivity: Bool {
+        if #available(macOS 27.3, *) { return true }
         return false
     }
 
@@ -195,8 +212,11 @@ class MenuBarPreferencesModel: ObservableObject {
             defaults.object(forKey: "menuBar.showLiveActivityArtwork") as? Bool ?? true
         showLiveActivityWaveform =
             defaults.object(forKey: "menuBar.showLiveActivityWaveform") as? Bool ?? true
-        hideWhenNotPlaying = defaults.bool(
-            forKey: "menuBar.hideLiveActivityWhenPaused")
+        let hidesByDefault =
+            Self.hasLiveActivity && defaults.bool(forKey: "menuBar.useLiveActivity")
+        hideWhenNotPlaying =
+            defaults.object(forKey: "menuBar.hideLiveActivityWhenPaused") as? Bool
+            ?? hidesByDefault
         showArtist =
             defaults.object(forKey: "menuBar.showArtist") as? Bool ?? true
         showTitle =
@@ -216,10 +236,10 @@ class MenuBarPreferencesModel: ObservableObject {
             ?? 150
         hideArtistWhenPaused =
             defaults.object(forKey: "menuBar.hideArtistWhenPaused") as? Bool
-            ?? false
+            ?? hidesByDefault
         hideTitleWhenPaused =
             defaults.object(forKey: "menuBar.hideTitleWhenPaused") as? Bool
-            ?? false
+            ?? hidesByDefault
 
         fontWeightCompactTop = MenuBarFontWeight(
             rawValue: defaults.string(forKey: "menuBar.fontWeightCompactTop") ?? "medium"

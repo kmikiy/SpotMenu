@@ -82,10 +82,12 @@ class PlaybackAppearancePreferencesModel: ObservableObject {
         }
     }
 
-    var usesLiquidGlass: Bool {
-        if #available(macOS 26, *) { return design == .liquidGlass }
+    static var hasLiquidGlass: Bool {
+        if #available(macOS 26, *) { return true }
         return false
     }
+
+    var usesLiquidGlass: Bool { Self.hasLiquidGlass && design == .liquidGlass }
 
     enum Design: String, CaseIterable, Identifiable {
         case original = "Original"
