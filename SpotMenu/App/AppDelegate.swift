@@ -215,6 +215,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             try await Task.sleep(for: .seconds(3))
             while true {
                 for step in 1...steps {
+                    // The open card hides the pill, and updates would hold up its buttons.
+                    while self?.menuBarPreferencesModel.scrollLongCardText == false,
+                        LiveActivityScrubber.cardWindow() != nil
+                    {
+                        try await Task.sleep(for: .seconds(1))
+                    }
                     self?.scroll.step = step
                     self?.syncLiveActivity()
                     // Just before the 2 seconds are over, so that it doesn't stop.
