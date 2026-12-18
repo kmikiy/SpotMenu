@@ -1,6 +1,7 @@
 import SwiftUI
 
 enum PreferencesSection: String, CaseIterable, Identifiable {
+    case general = "General"
     case player = "Player"
     case appearance = "Appearance"
     case menuBar = "Menu Bar"
@@ -11,6 +12,8 @@ enum PreferencesSection: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .general:
+            return "gearshape"
         case .player:
             return "music.note"
         case .appearance:
@@ -32,7 +35,7 @@ struct PreferencesView: View {
     @ObservedObject var playbackAppearancePreferencesModel:
         PlaybackAppearancePreferencesModel
 
-    @State private var selectedSection: PreferencesSection? = .player
+    @State private var selectedSection: PreferencesSection? = .general
 
     var body: some View {
         NavigationSplitView {
@@ -103,6 +106,8 @@ struct PreferencesView: View {
     @ViewBuilder
     private func detailView(for section: PreferencesSection) -> some View {
         switch section {
+        case .general:
+            GeneralPreferencesView()
         case .player:
             MusicPlayerPreferencesView(
                 model: musicPlayerPreferencesModel,
