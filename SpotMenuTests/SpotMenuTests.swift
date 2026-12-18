@@ -140,16 +140,20 @@ struct LiveActivityScrubberTests {
     }
 
     @Test func onlyLongTextScrolls() {
-        #expect(LiveActivityLine.scrollSteps(
-                title: "Aire", artist: "Mecano", inPill: true, inCard: true) == 0)
-        #expect(
-            LiveActivityLine.scrollSteps(
-                title: "Cuando aún sonaba nuestra canción", artist: "Mía Berlín",
-                inPill: true, inCard: false) >= 2)
-        #expect(
-            LiveActivityLine.scrollSteps(
-                title: "Cuando aún sonaba nuestra canción", artist: "Mía Berlín",
-                inPill: false, inCard: false) == 0)
+        let short = ["Mecano", "Aire"]
+        let long = ["Mía Berlín", "Cuando aún sonaba nuestra canción"]
+        #expect(LiveActivityLine.scrollSteps(pill: short, card: short) == 0)
+        #expect(LiveActivityLine.scrollSteps(pill: long, card: []) >= 2)
+        #expect(LiveActivityLine.scrollSteps(pill: [], card: []) == 0)
+    }
+
+    @Test func ordersTheLines() {
+        func order(_ title: String, _ artist: String, titleFirst: Bool) -> [String] {
+            LiveActivityLine.order(title: title, artist: artist, titleFirst: titleFirst)
+        }
+        #expect(order("Aire", "Mecano", titleFirst: false) == ["Mecano", "Aire"])
+        #expect(order("Aire", "Mecano", titleFirst: true) == ["Aire", "Mecano"])
+        #expect(order("Aire", "", titleFirst: false) == ["Aire"])
     }
 }
 

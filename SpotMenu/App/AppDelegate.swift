@@ -196,14 +196,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func scrollLongText() {
         let (title, artist) = (playbackModel.title, playbackModel.artist)
         let text = playbackModel.isPlaying ? "\(title)|\(artist)" : ""
-        let steps = max(
-            LiveActivityLine.scrollSteps(
-                title: menuBarPreferencesModel.showTitle ? title : "",
-                artist: menuBarPreferencesModel.showArtist ? artist : "",
-                inPill: menuBarPreferencesModel.scrollLongText, inCard: false),
-            LiveActivityLine.scrollSteps(
-                title: title, artist: artist,
-                inPill: false, inCard: menuBarPreferencesModel.scrollLongCardText))
+        let titleFirst = musicPlayerPreferencesModel.showTitleFirst
+        let steps = LiveActivityLine.scrollSteps(
+            pill: menuBarPreferencesModel.scrollLongText
+                ? LiveActivityLine.order(
+                    title: menuBarPreferencesModel.showTitle ? title : "",
+                    artist: menuBarPreferencesModel.showArtist ? artist : "",
+                    titleFirst: titleFirst) : [],
+            card: menuBarPreferencesModel.scrollLongCardText
+                ? LiveActivityLine.order(title: title, artist: artist, titleFirst: titleFirst) : [])
         guard text != scroll.text || steps != scroll.steps else { return }
 
         scroll = (text, 0, steps)
@@ -277,13 +278,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                         showsArtwork: menuBarPreferencesModel.showLiveActivityArtwork
                             || !(showsTitle || showsArtist || showsWaveform),
                         showsWaveform: showsWaveform,
-                        textWidth: max(
-                            showsTitle
-                                ? LiveActivityLine.pillTitle.usedWidth(
-                                    playbackModel.title, scrolls: scrollsText) : 0,
-                            showsArtist
-                                ? LiveActivityLine.pillArtist.usedWidth(
-                                    playbackModel.artist, scrolls: scrollsText) : 0)),
+                        textWidth: LiveActivityLine.pillWidth(
+                            LiveActivityLine.order(
+                                title: showsTitle ? playbackModel.title : "",
+                                artist: showsArtist ? playbackModel.artist : "",
+                                titleFirst: musicPlayerPreferencesModel.showTitleFirst),
+                            scrolls: scrollsText)),
                     showsTitleFirst: musicPlayerPreferencesModel.showTitleFirst,
                     animatesWaveform: menuBarPreferencesModel.animateWaveform,
                     animatesCardWaveform: menuBarPreferencesModel.animateCardWaveform,
