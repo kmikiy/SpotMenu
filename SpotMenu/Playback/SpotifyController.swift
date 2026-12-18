@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import SwiftUI
 
@@ -11,9 +12,17 @@ class SpotifyController: MusicPlayerController {
     private var localCover: (key: String, image: Image?)?
 
     private let preferences: MusicPlayerPreferencesModel
+    private var loginObserver: AnyCancellable?
 
     init(preferences: MusicPlayerPreferencesModel) {
         self.preferences = preferences
+
+        // Ask again whether the current song is liked, not only when the next one starts.
+        loginObserver = SpotifyAuthManager.shared.$didAuthenticate.dropFirst().sink {
+            [weak self] _ in
+            self?.lastTrackID = nil
+            NotificationCenter.default.post(name: .trackDetailsDidLoad, object: nil)
+        }
     }
 
     func fetchNowPlayingInfo() -> PlaybackInfo? {
