@@ -338,11 +338,9 @@ private struct PlayerCard: View {
                 skipButton(.previous, "Previous Track")
                 Button(intent: PlaybackCommandIntent(.playPause)) {}
                     .buttonStyle(
-                        SwapStyle(area: 62, isSwapped: !state.isPlaying) {
-                            Image(systemName: "pause.fill").font(.system(size: 40))
-                        } swapped: {
-                            Image(systemName: "play.fill").font(.system(size: 40))
-                        })
+                        SwapStyle(
+                            area: 62, size: 40, isOn: state.isPlaying,
+                            on: "pause.fill", off: "play.fill"))
                     .accessibilityLabel(state.isPlaying ? "Pause" : "Play")
                 skipButton(.next, "Next Track")
             }
@@ -364,11 +362,9 @@ private struct PlayerCard: View {
                 if state.canLike {
                     Button(intent: PlaybackCommandIntent(.toggleLike)) {}
                         .buttonStyle(
-                            SwapStyle(area: 36, isSwapped: state.isLiked) {
-                                Image(systemName: "heart").font(.system(size: 20))
-                            } swapped: {
-                                Image(systemName: "heart.fill").font(.system(size: 20))
-                            })
+                            SwapStyle(
+                                area: 36, size: 20, isOn: state.isLiked,
+                                on: "heart.fill", off: "heart"))
                         .accessibilityLabel(state.isLiked ? "Unlike" : "Like")
                 }
             }
@@ -386,64 +382,57 @@ private struct PlayerCard: View {
     }
 }
 
-/// Like the buttons of the system's own player: the icon shrinks away and the other
-/// one grows in its place. The app's update needs about a second, so the new icon has
-/// to stay until then, although the button is no longer pressed.
-///
-/// Not with a delay: on the real card, the button then got stuck. Instead, masks are moved and
-/// enlarged so far that they only uncover the old icon at the end of a long animation.
-/// 2 seconds is the most that macOS allows. Linear, as easing out would uncover it sooner.
-/// The shrinking icon is a copy, because the real one is hidden in the meantime.
-private struct SwapStyle<Icon: View, Swapped: View>: ButtonStyle {
+/// The card swaps a Toggle's symbols instantly. Like SkipStyle, animate the press
+/// and release locally, while the activity still reports the previous state.
+private struct SwapStyle: ButtonStyle {
     let area: CGFloat
-    let isSwapped: Bool
-    @ViewBuilder let icon: Icon
-    @ViewBuilder let swapped: Swapped
+    let size: CGFloat
+    let isOn: Bool
+    let on: String
+    let off: String
 
     func makeBody(configuration: Configuration) -> some View {
-        let isPressed = configuration.isPressed
+        let pressed = configuration.isPressed
+        let current = Image(systemName: isOn ? on : off)
+        let next = Image(systemName: isOn ? off : on)
+
+        // Keep the new symbol visible until the app confirms the change. The curve
+        // stays below zero for the first 1.6 s, then fades back if no update arrives.
+        let restore: Animation = pressed
+            ? .linear(duration: 0.001)
+            : .timingCurve(1, -0.15, 1, -0.15, duration: 1.9)
+
         ZStack {
-            lasting(icon, isShown: !isSwapped, isPressed: isPressed)
-            lasting(swapped, isShown: isSwapped, isPressed: isPressed)
-            leaving(icon, isShown: !isSwapped, isPressed: isPressed)
-            leaving(swapped, isShown: isSwapped, isPressed: isPressed)
+            current
+                .opacity(pressed ? 0 : 1)
+                .animation(restore, value: pressed)
+
+            // A separate copy shrinks away on release.
+            current
+                .scaleEffect(pressed ? 1 : 0.25)
+                .opacity(pressed ? 1 : 0)
+                .animation(
+                    pressed ? .linear(duration: 0.001) : .easeIn(duration: 0.1),
+                    value: pressed)
+
+            next
+                .scaleEffect(pressed ? 0.01 : 1)
+                .animation(
+                    pressed ? .linear(duration: 0.001) : .easeInOut(duration: 0.3),
+                    value: pressed)
+                .frame(width: area, height: area)
+                // On the card, opacity on the symbol fades away as it grows.
+                // Give the visibility animation its own fixed-size layer.
+                .mask {
+                    Rectangle()
+                        .opacity(pressed ? 1 : 0)
+                        .animation(restore, value: pressed)
+                }
         }
+        .font(.system(size: size))
         .frame(width: area, height: area)
-        .pressCircle(isPressed)
-        .animation(.linear(duration: 0.01), value: isSwapped)
-    }
-
-    /// Grows if it's the other icon.
-    private func lasting(
-        _ content: some View, isShown: Bool, isPressed: Bool
-    ) -> some View {
-        content
-            .frame(width: area, height: area)
-            .mask {
-                Rectangle()
-                    .scaleEffect(isPressed && !isShown ? 10_000 : 1)
-                    .offset(x: isPressed ? (isShown ? 100_000 : 0) : (isShown ? 0 : 2 * area))
-            }
-            .animation(
-                isPressed
-                    ? .linear(duration: 0.001) : .linear(duration: 2),
-                value: isPressed)
-            // Below 0 it's invisible, so it waits until the old icon is gone.
-            .opacity(isPressed ? -1 : 1)
-            .animation(.release(isPressed), value: isPressed)
-            .scaleEffect(isPressed ? 0.05 : 1)
-            .animation(.release(isPressed, bounce: 0.25), value: isPressed)
-    }
-
-    /// Covers the icon while pressed, then shrinks away.
-    private func leaving(
-        _ content: some View, isShown: Bool, isPressed: Bool
-    ) -> some View {
-        content
-            .opacity(isPressed && isShown ? 1 : -1)
-            .scaleEffect(isPressed ? 1 : 0.05)
-            .animation(.release(isPressed), value: isPressed)
-            .accessibilityHidden(true)
+        .pressCircle(pressed)
+        .animation(.linear(duration: 0.01), value: isOn)
     }
 }
 
@@ -476,8 +465,8 @@ private struct SkipStyle: ButtonStyle {
 
 extension Animation {
     /// Pressing only prepares the start, so that short clicks show everything.
-    fileprivate static func release(_ isPressed: Bool, bounce: Double = 0) -> Animation {
-        isPressed ? .linear(duration: 0.001) : .spring(duration: 0.3, bounce: bounce)
+    fileprivate static func release(_ isPressed: Bool) -> Animation {
+        isPressed ? .linear(duration: 0.001) : .spring(duration: 0.3, bounce: 0)
     }
 }
 

@@ -26,6 +26,15 @@ final class LiveActivityArtwork {
                 let new = await Self.save(url: url, image: image, mirrored: mirrored)
                 guard track == self.track else { return }
                 saved = new
+                // Only now: an older download that finishes later would delete the new file.
+                if let folder = SharedArtwork.folder,
+                    let files = try? FileManager.default.contentsOfDirectory(
+                        at: folder, includingPropertiesForKeys: nil)
+                {
+                    for file in files where file.lastPathComponent != new?.file {
+                        try? FileManager.default.removeItem(at: file)
+                    }
+                }
                 loadingUntil = .distantPast
                 NotificationCenter.default.post(name: .contentModelDidUpdate, object: nil)
             }
@@ -59,10 +68,7 @@ final class LiveActivityArtwork {
         do {
             try files.createDirectory(
                 at: folder, withIntermediateDirectories: true)
-            let old = try files.contentsOfDirectory(
-                at: folder, includingPropertiesForKeys: nil)
             try png.write(to: folder.appendingPathComponent(name))
-            for file in old { try? files.removeItem(at: file) }
             let (hue, saturation) = mainColor(of: bitmap)
             return SavedArtwork(
                 file: name, isMirrored: mirrored, hue: hue, saturation: saturation)
