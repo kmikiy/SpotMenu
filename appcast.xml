@@ -3,12 +3,33 @@
     <channel>
         <title>SpotMenu</title>
         <item>
-            <title>2.3.0</title>
-            <pubDate>Thu, 29 Jan 2026 14:53:47 +0000</pubDate>
-            <sparkle:version>v521:6afce13</sparkle:version>
-            <sparkle:shortVersionString>2.3.0</sparkle:shortVersionString>
+            <title>2.4.0</title>
+            <pubDate>Fri, 18 Dec 2026 16:25:46 +0000</pubDate>
+            <sparkle:version>v566:cc1eb8e</sparkle:version>
+            <sparkle:shortVersionString>2.4.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/kmikiy/SpotMenu/releases/download/v2.3.0/SpotMenu.app.zip" length="2805927" type="application/octet-stream" sparkle:edSignature="l8y3GmErAlL/9LznAJlpXt5Cc/1nKNSuvSKkPZS91huec3ju2YbtVEZTOer/L7gp6OGKhqmAEkDmSvaXxLuuAA=="/>
+            <sparkle:fullReleaseNotesLink>https://github.com/kmikiy/SpotMenu/releases</sparkle:fullReleaseNotesLink>
+            <description><![CDATA[
+                <p>You choose the new look when you open SpotMenu. Until then, yours stays as it is.</p>
+                <h3>New</h3>
+                <ul>
+                    <li>Live Activity in the menu bar, with a full player (macOS 27.3)</li>
+                    <li>Liquid Glass design for the popover (macOS 26)</li>
+                    <li>Volume control in the popover</li>
+                    <li>Show the title or the artist first</li>
+                    <li>Hide SpotMenu when nothing is playing</li>
+                    <li>Open at Login</li>
+                    <li>Album art for local files in Spotify</li>
+                </ul>
+                <h3>Fixed</h3>
+                <ul>
+                    <li>Liking songs works again</li>
+                    <li>Keyboard shortcuts can be recorded on macOS 26 and 27</li>
+                    <li>The popover opens on the screen where you clicked</li>
+                    <li>SpotMenu checks for updates by itself</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/kmikiy/SpotMenu/releases/download/v2.4.0/SpotMenu.app.zip" length="3454508" type="application/octet-stream" sparkle:edSignature="NwCNRrrYdukNxehw2d9NSoPuBM5LtGE32igtkVpyUl+SudZCdr+Xi2hHiiBYhI1guGEdD6iHV1tHxtZZjbljBw=="/>
         </item>
     </channel>
 </rss>
