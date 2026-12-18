@@ -153,6 +153,27 @@ struct LiveActivityScrubberTests {
     }
 }
 
+struct PopoverPlacementTests {
+    private let left = NSRect(x: -1470, y: 70, width: 1470, height: 956)
+    private let main = NSRect(x: 0, y: 0, width: 3440, height: 1440)
+    private let button = NSRect(x: 3000, y: 1410, width: 100, height: 30)
+
+    private func anchor(_ x: CGFloat, _ y: CGFloat) -> NSPoint {
+        PopoverManager.anchor(button: button, mouse: NSPoint(x: x, y: y), screens: [main, left])
+    }
+
+    @Test func opensOnTheClickedScreen() {
+        #expect(anchor(-300, 1010) == NSPoint(x: -300, y: 1010))
+        #expect(anchor(-300, 1026) == NSPoint(x: -300, y: 1026))  // the very top
+    }
+
+    @Test func opensBelowTheButtonOtherwise() {
+        let middle = NSPoint(x: 3050, y: 1425)
+        #expect(anchor(3010, 1430) == middle)
+        #expect(anchor(-300, 500) == middle)  // opened without the mouse
+    }
+}
+
 @MainActor
 struct ClientIDTests {
     @Test func changingItLogsOut() async {
