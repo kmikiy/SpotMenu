@@ -122,6 +122,10 @@ struct MusicPlayerPreferencesView: View {
                 }
             }
         }
+        .onChange(of: model.spotifyClientID) { _ in
+            isSpotifyAuthenticated = false
+            showSpotifyConnectionTestResult = false
+        }
         .onChange(of: spotifyAuthManager.didAuthenticate) { newValue in
             if newValue {
                 isSpotifyAuthenticated = true

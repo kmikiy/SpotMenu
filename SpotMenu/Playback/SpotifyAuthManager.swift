@@ -53,6 +53,15 @@ class SpotifyAuthManager: ObservableObject {
         }
     }
 
+    /// A login only works with the Client ID it was made with.
+    func logOut() {
+        deleteKeychain(key: accessTokenKey)
+        deleteKeychain(key: refreshTokenKey)
+        UserDefaults.standard.removeObject(forKey: expiryDateKey)
+        errorMessage = nil
+        didAuthenticate = false
+    }
+
     func handleRedirect(url: URL) {
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?
             .queryItems
@@ -321,17 +330,29 @@ extension SpotifyAuthManager {
         #if DEBUG
             UserDefaults.standard.set(value, forKey: "dev.\(key)")
         #else
-            let data = Data(value.utf8)
+            deleteKeychain(key: key)
             let query: [String: Any] = [
                 kSecClass as String: kSecClassGenericPassword,
                 kSecAttrService as String: keychainService,
                 kSecAttrAccount as String: key,
-                kSecValueData as String: data,
+                kSecValueData as String: Data(value.utf8),
                 kSecAttrAccessible as String:
                     kSecAttrAccessibleAfterFirstUnlock,
             ]
-            SecItemDelete(query as CFDictionary)
             SecItemAdd(query as CFDictionary, nil)
+        #endif
+    }
+
+    private func deleteKeychain(key: String) {
+        #if DEBUG
+            UserDefaults.standard.removeObject(forKey: "dev.\(key)")
+        #else
+            let query: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: keychainService,
+                kSecAttrAccount as String: key,
+            ]
+            SecItemDelete(query as CFDictionary)
         #endif
     }
 

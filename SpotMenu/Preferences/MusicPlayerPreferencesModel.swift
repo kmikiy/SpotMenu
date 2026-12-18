@@ -26,6 +26,7 @@ class MusicPlayerPreferencesModel: ObservableObject {
                 spotifyClientID,
                 forKey: "spotify.clientID"
             )
+            if spotifyClientID != oldValue { SpotifyAuthManager.shared.logOut() }
         }
     }
 
