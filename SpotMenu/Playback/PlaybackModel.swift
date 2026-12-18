@@ -247,6 +247,8 @@ class PlaybackModel: ObservableObject {
             self.longFormInfo = info.longFormInfo
             if Date() >= self.ignorePolledVolumeUntil {
                 self.volume = info.volume.map(Double.init)
+                // Not while dragging, so that dragging to 0 can be undone, too.
+                if let volume = self.volume { self.rememberVolume(volume) }
                 self.lastSentVolume = nil
             }
 
@@ -292,7 +294,11 @@ class PlaybackModel: ObservableObject {
     }
 
     func toggleLiked() {
-        changeLiked(to: isLiked.map { !$0 }, with: controller.toggleLiked)
+        switch isLiked {
+        case true?: unlikeTrack()
+        case false?: likeTrack()
+        case nil: changeLiked(to: nil, with: controller.toggleLiked)
+        }
     }
 
     func likeTrack() {
@@ -341,13 +347,18 @@ class PlaybackModel: ObservableObject {
         controller.setVolume(rounded)
     }
 
+    /// Spotify often reports one less than it was set to, which would add up.
+    private func rememberVolume(_ volume: Double) {
+        if volume > 0, abs(volume - volumeBeforeMute) > 1 { volumeBeforeMute = volume }
+    }
+
     func toggleMute() {
         guard let current = volume else { return }
         if current > 0 {
-            volumeBeforeMute = current
+            rememberVolume(current)
             setVolume(0)
         } else {
-            setVolume(volumeBeforeMute > 0 ? volumeBeforeMute : 50)
+            setVolume(volumeBeforeMute)
         }
     }
 

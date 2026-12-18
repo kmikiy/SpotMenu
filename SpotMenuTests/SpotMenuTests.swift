@@ -280,12 +280,16 @@ private final class SlowPlayer: MusicPlayerController {
         }
         return PlaybackInfo(
             artist: "A", title: "B", isPlaying: true, imageURL: nil, totalTime: 1,
-            currentTime: 0, image: nil, isLiked: isLiked, longFormInfo: nil)
+            currentTime: 0, image: nil, isLiked: isLiked, longFormInfo: nil, volume: volume)
     }
+
+    var volume: Int? = 80
+    func setVolume(_ volume: Int) { self.volume = volume }
 
     func likeTrack(completion: @escaping () -> Void) { confirm = completion }
     func toggleLiked(completion: @escaping () -> Void) {}
-    func unlikeTrack(completion: @escaping () -> Void) {}
+    var unlikes = 0
+    func unlikeTrack(completion: @escaping () -> Void) { unlikes += 1 }
     func togglePlayPause() {}
     func skipForward() {}
     func skipBack() {}
@@ -297,7 +301,8 @@ private final class SlowPlayer: MusicPlayerController {
 struct LikeTests {
     @Test func heartDoesNotFlickerWhenConfirmed() async throws {
         let model = PlaybackModel(preferences: MusicPlayerPreferencesModel())
-        model.controller = SlowPlayer()
+        let player = SlowPlayer()
+        model.controller = player
         try await Task.sleep(for: .milliseconds(300))
 
         model.likeTrack()
@@ -309,5 +314,40 @@ struct LikeTests {
 
         #expect(!seen.contains(false))
         #expect(model.isLiked == true)
+
+        // Not a toggle: Spotify may still say that the song isn't liked
+        model.toggleLiked()
+        #expect(player.unlikes == 1)
+    }
+
+    @Test func unmuteRestoresTheVolumeBeforeTheDrag() async throws {
+        let model = PlaybackModel(preferences: MusicPlayerPreferencesModel())
+        let player = SlowPlayer()
+        model.controller = player
+        model.fetchInfo()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(model.volume == 80)
+        // Spotify rounds down
+        player.volume = 79
+        model.fetchInfo()
+        try await Task.sleep(for: .milliseconds(300))
+
+        for volume in [40.0, 3, 0] { model.setVolume(volume) }
+        #expect(player.volume == 0)
+        model.toggleMute()
+        #expect(player.volume == 80)
+        model.toggleMute()
+        #expect(player.volume == 0)
+    }
+}
+
+struct PanelPositionTests {
+    @Test func snapsToTheNearestPosition() {
+        typealias Position = PlaybackAppearancePreferencesModel.PanelPosition
+        #expect(Position.nearest(to: -500) == .top)
+        #expect(Position.nearest(to: 30) == .top)
+        #expect(Position.nearest(to: 80) == .middle)
+        #expect(Position.nearest(to: 120) == .bottom)
+        #expect(Position.nearest(to: 900) == .bottom)
     }
 }

@@ -16,13 +16,25 @@ struct PlaybackAppearancePreferencesView: View {
                 .frame(maxWidth: .infinity)
             }
 
+            if #available(macOS 26, *) {
+                Section {
+                    Picker("Design", selection: $model.design) {
+                        ForEach(PlaybackAppearancePreferencesModel.Design.allCases) {
+                            Text($0.rawValue).tag($0)
+                        }
+                    }
+                }
+            }
+
             Section("Colors") {
-                ColorPicker(
-                    "Hover Tint Color",
-                    selection: Binding(
-                        get: { Color(model.hoverTintColor) },
-                        set: { model.hoverTintColor = NSColor($0) }
-                    ))
+                if !model.usesLiquidGlass {
+                    ColorPicker(
+                        "Hover Tint Color",
+                        selection: Binding(
+                            get: { Color(model.hoverTintColor) },
+                            set: { model.hoverTintColor = NSColor($0) }
+                        ))
+                }
                 Picker("Foreground Color", selection: $model.foregroundColor) {
                     ForEach(PlaybackAppearancePreferencesModel.ForegroundColorOption.allCases) {
                         option in
@@ -32,9 +44,11 @@ struct PlaybackAppearancePreferencesView: View {
                 .pickerStyle(.segmented)
             }
 
-            Section("Effects") {
-                percentSlider("Blur Intensity", $model.blurIntensity)
-                percentSlider("Hover Tint Opacity", $model.hoverTintOpacity)
+            if !model.usesLiquidGlass {
+                Section("Effects") {
+                    percentSlider("Blur Intensity", $model.blurIntensity)
+                    percentSlider("Hover Tint Opacity", $model.hoverTintOpacity)
+                }
             }
 
             Section {

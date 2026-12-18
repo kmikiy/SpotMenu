@@ -447,56 +447,10 @@ private struct SwapStyle: ButtonStyle {
     }
 }
 
-/// Like the system's own player: both triangles move on, the front one disappears and
-/// a new one appears behind them. Afterwards they look the same as before.
-private struct SkipStyle: ButtonStyle {
-    let isForward: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        let isPressed = configuration.isPressed
-        ZStack {
-            triangle(x: -1, size: isPressed ? 0.05 : 1)
-            triangle(x: isPressed ? -1 : 1, size: 1)
-            triangle(x: 1, size: isPressed ? 1 : 0.05)
-        }
-        .animation(.release(isPressed), value: isPressed)
-        .scaleEffect(x: isForward ? 1 : -1)
-        .frame(width: 62, height: 62)
-        .pressCircle(isPressed)
-    }
-
-    private func triangle(x: CGFloat, size: CGFloat) -> some View {
-        Image(systemName: "play.fill")
-            .font(.system(size: 23))
-            .scaleEffect(size, anchor: x < 0 ? .leading : .trailing)
-            .opacity(size)
-            .offset(x: x * 9)
-    }
-}
-
 /// The same press circle as the other buttons.
 private struct CircleStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.pressCircle(configuration.isPressed)
-    }
-}
-
-extension Animation {
-    /// Pressing only prepares the start, so that short clicks show everything.
-    fileprivate static func release(_ isPressed: Bool) -> Animation {
-        isPressed ? .linear(duration: 0.001) : .spring(duration: 0.3, bounce: 0)
-    }
-}
-
-extension View {
-    fileprivate func pressCircle(_ isPressed: Bool) -> some View {
-        background {
-            Circle()
-                .fill(.primary)
-                .opacity(isPressed ? 0.07 : 0)
-                .animation(.easeOut(duration: isPressed ? 0.05 : 0.4), value: isPressed)
-        }
-        .contentShape(.circle)
     }
 }
 

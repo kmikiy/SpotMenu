@@ -16,7 +16,10 @@ class AppleMusicController: MusicPlayerController {
                         set durationSec to duration of current track
                         set currentSec to player position
                         set isPlayingState to (player state is playing)
-                        set volumeLevel to sound volume
+                        set volumeLevel to \"\"
+                        try
+                            set volumeLevel to sound volume
+                        end try
                         return trackName & \"|||SEP|||\" & artistName & \"|||SEP|||\" & durationSec & \"|||SEP|||\" & currentSec & \"|||SEP|||\" & isPlayingState & \"|||SEP|||\" & volumeLevel
                     else
                         return \"NOT_RUNNING\"
