@@ -153,6 +153,32 @@ struct LiveActivityScrubberTests {
     }
 }
 
+@MainActor
+struct ClientIDTests {
+    @Test func changingItLogsOut() async {
+        let defaults = UserDefaults.standard
+        let keys = ["spotify.clientID", "dev.accessToken", "dev.refreshToken", "tokenExpiry"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
+
+        defaults.set("old", forKey: "spotify.clientID")
+        defaults.set("token", forKey: "dev.accessToken")
+        defaults.set("token", forKey: "dev.refreshToken")
+        defaults.set(Date.distantFuture, forKey: "tokenExpiry")
+        func isLoggedIn() async -> Bool {
+            await withCheckedContinuation { answer in
+                SpotifyAuthManager.shared.checkAuthenticationStatus { answer.resume(returning: $0) }
+            }
+        }
+
+        let model = MusicPlayerPreferencesModel()
+        model.spotifyClientID = "old"
+        #expect(await isLoggedIn())
+        model.spotifyClientID = "new"
+        #expect(await !isLoggedIn())
+    }
+}
+
 struct LocalFileCoverTests {
     private func score(_ artists: [String], _ duration: Double?) -> Int {
         LocalFileCover.score(
