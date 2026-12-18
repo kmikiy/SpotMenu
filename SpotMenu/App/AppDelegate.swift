@@ -4,6 +4,8 @@ import SwiftUI
 
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Stays above the preferences models, which read what this prepares.
+    private let welcome = Welcome.prepare()
     var statusItem: NSStatusItem!
     var statusItemModel = StatusItemModel()
     var playbackAppearancePreferencesModel =
@@ -108,6 +110,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             .objectWillChange.sink { [weak self] _ in
                 self?.updateStatusItem()
             }
+
+        // Not during the tests: nobody could answer
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            // Starts checking for updates
+            _ = UpdaterManager.shared
+            welcome?.show(
+                menuBarPreferencesModel, playbackAppearancePreferencesModel,
+                musicPlayerPreferencesModel)
+        }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

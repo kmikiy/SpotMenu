@@ -170,6 +170,21 @@ class PlaybackModel: ObservableObject {
             }
     }
 
+    /// An example song, for pictures of the popover. It never asks a player.
+    init(example image: Image, preferences: MusicPlayerPreferencesModel) {
+        self.preferences = preferences
+        controller = SpotifyController(preferences: preferences)
+        playerType = .spotify
+        self.image = image
+        title = "Golden Hour"
+        artist = "The Evening Lights"
+        isPlaying = true
+        totalTime = 214
+        currentTime = 83
+        isLiked = true
+        volume = 70
+    }
+
     func switchPlayer(to newPreference: PreferredPlayer) {
         let (newController, newType) = Self.selectController(
             for: newPreference,

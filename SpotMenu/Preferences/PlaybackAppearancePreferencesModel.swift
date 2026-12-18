@@ -82,10 +82,12 @@ class PlaybackAppearancePreferencesModel: ObservableObject {
         }
     }
 
-    var usesLiquidGlass: Bool {
-        if #available(macOS 26, *) { return design == .liquidGlass }
+    static var hasLiquidGlass: Bool {
+        if #available(macOS 26, *) { return true }
         return false
     }
+
+    var usesLiquidGlass: Bool { Self.hasLiquidGlass && design == .liquidGlass }
 
     enum Design: String, CaseIterable, Identifiable {
         case original = "Original"
@@ -131,9 +133,10 @@ class PlaybackAppearancePreferencesModel: ObservableObject {
             ?? 0.3
         likingEnabled =
             defaults.object(forKey: "playback.likingEnabled") as? Bool ?? true
-        showVolumeControl = defaults.bool(forKey: "playback.showVolumeControl")
+        showVolumeControl =
+            defaults.object(forKey: "playback.showVolumeControl") as? Bool ?? true
         design =
-            defaults.string(forKey: "playback.design").flatMap(Design.init) ?? .original
+            defaults.string(forKey: "playback.design").flatMap(Design.init) ?? .liquidGlass
         panelPosition =
             (defaults.object(forKey: "playback.panelPosition") as? Int)
             .flatMap(PanelPosition.init) ?? .bottom

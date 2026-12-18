@@ -5,51 +5,13 @@ import SwiftUI
 struct GeneralPreferencesView: View {
     @ObservedObject var musicPlayerPreferencesModel: MusicPlayerPreferencesModel
     private var updater: SPUUpdater { UpdaterManager.shared.updater }
-    @State private var opensAtLogin = false
-    @State private var needsApproval = false
-    @State private var loginItemError: String?
     @State private var automaticallyChecksForUpdates = false
     @State private var automaticallyDownloadsUpdates = false
     @State private var lastUpdateCheckDate: Date?
 
     var body: some View {
         Form {
-            Section {
-                Toggle(
-                    "Open at Login",
-                    isOn: Binding(
-                        get: { opensAtLogin },
-                        set: { newValue in
-                            do {
-                                if newValue {
-                                    try SMAppService.mainApp.register()
-                                } else {
-                                    try SMAppService.mainApp.unregister()
-                                }
-                                loginItemError = nil
-                            } catch {
-                                // Otherwise the switch just flips back with no reason given.
-                                loginItemError = error.localizedDescription
-                            }
-                            readLoginItem()
-                        }
-                    )
-                )
-                if needsApproval {
-                    Button("Open Login Items Settings") {
-                        SMAppService.openSystemSettingsLoginItems()
-                    }
-                }
-            } header: {
-                Text("Startup")
-            } footer: {
-                if let loginItemError {
-                    Text("macOS didn't allow it: \(loginItemError)")
-                        .foregroundStyle(.red)
-                } else if needsApproval {
-                    Text("Allow SpotMenu under Login Items in System Settings.")
-                }
-            }
+            LoginItemSection()
 
             Section {
                 Picker("Show First", selection: $musicPlayerPreferencesModel.showTitleFirst) {
@@ -102,15 +64,62 @@ struct GeneralPreferencesView: View {
         .scrollContentBackground(.hidden)
         .frame(maxWidth: 600)
         .onAppear {
-            readLoginItem()
             automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates
             automaticallyDownloadsUpdates = updater.automaticallyDownloadsUpdates
             lastUpdateCheckDate = updater.lastUpdateCheckDate
         }
-        // The user can change it in System Settings too.
-        .onReceive(
-            NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
-        ) { _ in readLoginItem() }
+    }
+}
+
+/// The switch for "Open at Login", and what is wrong if macOS doesn't allow it.
+struct LoginItemSection: View {
+    @State private var opensAtLogin = false
+    @State private var needsApproval = false
+    @State private var loginItemError: String?
+
+    var body: some View {
+        Section {
+            Toggle(
+                "Open at Login",
+                isOn: Binding(
+                    get: { opensAtLogin },
+                    set: { newValue in
+                        do {
+                            if newValue {
+                                try SMAppService.mainApp.register()
+                            } else {
+                                try SMAppService.mainApp.unregister()
+                            }
+                            loginItemError = nil
+                        } catch {
+                            // Otherwise the switch just flips back with no reason given.
+                            loginItemError = error.localizedDescription
+                        }
+                        readLoginItem()
+                    }
+                )
+            )
+            .onAppear(perform: readLoginItem)
+            // The user can change it in System Settings too.
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: NSApplication.didBecomeActiveNotification)
+            ) { _ in readLoginItem() }
+            if needsApproval {
+                Button("Open Login Items Settings") {
+                    SMAppService.openSystemSettingsLoginItems()
+                }
+            }
+        } header: {
+            Text("Startup")
+        } footer: {
+            if let loginItemError {
+                Text("macOS didn't allow it: \(loginItemError)")
+                    .foregroundStyle(.red)
+            } else if needsApproval {
+                Text("Allow SpotMenu under Login Items in System Settings.")
+            }
+        }
     }
 
     private func readLoginItem() {
