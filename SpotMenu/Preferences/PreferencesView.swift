@@ -107,7 +107,7 @@ struct PreferencesView: View {
     private func detailView(for section: PreferencesSection) -> some View {
         switch section {
         case .general:
-            GeneralPreferencesView()
+            GeneralPreferencesView(musicPlayerPreferencesModel: musicPlayerPreferencesModel)
         case .player:
             MusicPlayerPreferencesView(
                 model: musicPlayerPreferencesModel,

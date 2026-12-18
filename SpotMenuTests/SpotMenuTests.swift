@@ -153,6 +153,26 @@ struct LiveActivityScrubberTests {
     }
 }
 
+struct StatusItemTextTests {
+    private func text(artist: Bool = true, titleFirst: Bool) -> String {
+        let model = StatusItemModel()
+        model.artist = "Artist"
+        model.title = "Title"
+        return model.buildText(
+            displayOptions: .init(
+                showIcon: false, showHeartIcon: false, showMusicIcon: false, showCompact: false,
+                showText: true, showArtist: artist, showTitle: true, showTitleFirst: titleFirst,
+                maxStatusItemWidth: 300),
+            font: .systemFont(ofSize: 13))
+    }
+
+    @Test func titleCanComeFirst() {
+        #expect(text(titleFirst: false) == "Artist - Title")
+        #expect(text(titleFirst: true) == "Title - Artist")
+        #expect(text(artist: false, titleFirst: true) == "Title")
+    }
+}
+
 struct PopoverPlacementTests {
     private let left = NSRect(x: -1470, y: 70, width: 1470, height: 956)
     private let main = NSRect(x: 0, y: 0, width: 3440, height: 1440)
