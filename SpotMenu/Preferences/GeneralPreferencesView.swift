@@ -3,6 +3,7 @@ import Sparkle
 import SwiftUI
 
 struct GeneralPreferencesView: View {
+    @ObservedObject var musicPlayerPreferencesModel: MusicPlayerPreferencesModel
     private var updater: SPUUpdater { UpdaterManager.shared.updater }
     @State private var opensAtLogin = false
     @State private var needsApproval = false
@@ -48,6 +49,17 @@ struct GeneralPreferencesView: View {
                 } else if needsApproval {
                     Text("Allow SpotMenu under Login Items in System Settings.")
                 }
+            }
+
+            Section {
+                Picker("Show First", selection: $musicPlayerPreferencesModel.showTitleFirst) {
+                    Text("Artist").tag(false)
+                    Text("Title").tag(true)
+                }
+            } header: {
+                Text("Artist and Title")
+            } footer: {
+                Text("In the menu bar, the popover and the Live Activity.")
             }
 
             Section {
@@ -109,5 +121,5 @@ struct GeneralPreferencesView: View {
 }
 
 #Preview {
-    GeneralPreferencesView()
+    GeneralPreferencesView(musicPlayerPreferencesModel: MusicPlayerPreferencesModel())
 }

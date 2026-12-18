@@ -13,6 +13,7 @@ struct NowPlayingState: Codable, Hashable {
     var date = Date()
     var artwork: SavedArtwork? = nil
     var pill = PillLayout()
+    var showsTitleFirst = false
     var animatesWaveform = false
     var animatesCardWaveform = true
     var canLike = false
@@ -35,7 +36,7 @@ struct NowPlayingState: Codable, Hashable {
         return title == other.title && artist == other.artist
             && isPlaying == other.isPlaying && duration == other.duration
             && artwork == other.artwork
-            && pill == other.pill
+            && pill == other.pill && showsTitleFirst == other.showsTitleFirst
             && animatesWaveform == other.animatesWaveform
             && animatesCardWaveform == other.animatesCardWaveform
             && scrollsText == other.scrollsText && scrollsCardText == other.scrollsCardText

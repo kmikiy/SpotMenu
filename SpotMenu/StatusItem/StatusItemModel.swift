@@ -16,6 +16,7 @@ class StatusItemModel: ObservableObject {
         let showText: Bool
         let showArtist: Bool
         let showTitle: Bool
+        let showTitleFirst: Bool
         let maxStatusItemWidth: CGFloat
     }
 
@@ -62,6 +63,7 @@ class StatusItemModel: ObservableObject {
             showText: showText,
             showArtist: showArtist,
             showTitle: showTitle,
+            showTitleFirst: musicPlayerPreferencesModel.showTitleFirst,
             maxStatusItemWidth: menuBarPreferencesModel.maxStatusItemWidth
         )
     }
@@ -73,7 +75,8 @@ class StatusItemModel: ObservableObject {
         let artistText = displayOptions.showArtist ? artist : nil
         let titleText = displayOptions.showTitle ? title : nil
 
-        let label = [artistText, titleText]
+        let label = (displayOptions.showTitleFirst
+            ? [titleText, artistText] : [artistText, titleText])
             .compactMap { $0 }
             .joined(
                 separator: (artistText != nil && titleText != nil) ? " - " : ""

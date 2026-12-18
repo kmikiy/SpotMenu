@@ -39,6 +39,13 @@ class MusicPlayerPreferencesModel: ObservableObject {
         }
     }
 
+    /// In the menu bar, the popover and the Live Activity.
+    @Published var showTitleFirst: Bool {
+        didSet {
+            UserDefaults.standard.set(showTitleFirst, forKey: "musicPlayer.showTitleFirst")
+        }
+    }
+
     /// Searched for the covers of local files, besides Downloads and Music.
     @Published var localFilesFolder: URL? {
         didSet {
@@ -78,6 +85,7 @@ class MusicPlayerPreferencesModel: ObservableObject {
             defaults.object(forKey: "musicPlayer.likingEnabled") as? Bool ?? true
 
         spotifyClientID = defaults.string(forKey: "spotify.clientID")
+        showTitleFirst = defaults.bool(forKey: "musicPlayer.showTitleFirst")
 
         if let storedRaw = defaults.string(
             forKey: "spotify.longFormTitleStyle"

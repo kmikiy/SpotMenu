@@ -111,7 +111,7 @@ struct PlaybackView: View {
             .padding(.bottom, 24)
 
             VStack(spacing: 12) {
-                Text(model.artist)
+                Text(musicPlayerPreferencesModel.showTitleFirst ? model.title : model.artist)
                     .font(.title3)
                     .foregroundColor(preferences.foregroundColor.color)
                     .lineLimit(2)
@@ -139,7 +139,7 @@ struct PlaybackView: View {
                 }
                 .foregroundColor(preferences.foregroundColor.color)
 
-                Text(model.title)
+                Text(musicPlayerPreferencesModel.showTitleFirst ? model.artist : model.title)
                     .font(.title3)
                     .foregroundColor(preferences.foregroundColor.color)
                     .lineLimit(2)

@@ -284,6 +284,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                             showsArtist
                                 ? LiveActivityLine.pillArtist.usedWidth(
                                     playbackModel.artist, scrolls: scrollsText) : 0)),
+                    showsTitleFirst: musicPlayerPreferencesModel.showTitleFirst,
                     animatesWaveform: menuBarPreferencesModel.animateWaveform,
                     animatesCardWaveform: menuBarPreferencesModel.animateCardWaveform,
                     canLike: playbackModel.isLikingImplemented
