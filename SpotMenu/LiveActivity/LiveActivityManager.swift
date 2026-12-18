@@ -93,7 +93,8 @@ final class LiveActivityManager {
             activity = nil
             shown = nil
         }
-        if state == nil { dismissed = false }
+        // Off, or no player: start at once the next time.
+        if state == nil { showAgain() }
 
         switch LiveActivityStep.next(
             wanted: wanted, shown: shown, age: age, dismissed: dismissed)
