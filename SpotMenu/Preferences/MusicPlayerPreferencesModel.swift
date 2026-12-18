@@ -38,8 +38,30 @@ class MusicPlayerPreferencesModel: ObservableObject {
         }
     }
 
+    /// Searched for the covers of local files, besides Downloads and Music.
+    @Published var localFilesFolder: URL? {
+        didSet {
+            _ = localFilesFolder?.startAccessingSecurityScopedResource()
+            // The sandbox only lets us back in after a restart with a bookmark.
+            UserDefaults.standard.set(
+                try? localFilesFolder?.bookmarkData(
+                    options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess]),
+                forKey: "spotify.localFilesFolder"
+            )
+        }
+    }
+
     init() {
         let defaults = UserDefaults.standard
+
+        if let bookmark = defaults.data(forKey: "spotify.localFilesFolder") {
+            var isStale = false
+            let folder = try? URL(
+                resolvingBookmarkData: bookmark, options: .withSecurityScope,
+                bookmarkDataIsStale: &isStale)
+            _ = folder?.startAccessingSecurityScopedResource()
+            localFilesFolder = folder
+        }
 
         if let rawValue = defaults.string(
             forKey: "musicPlayer.preferredMusicApp"

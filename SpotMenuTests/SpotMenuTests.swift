@@ -153,6 +153,27 @@ struct LiveActivityScrubberTests {
     }
 }
 
+struct LocalFileCoverTests {
+    private func score(_ artists: [String], _ duration: Double?) -> Int {
+        LocalFileCover.score(
+            artists: artists, duration: duration, wantedArtist: "Karina", wantedDuration: 226.5)
+    }
+
+    @Test func prefersTheSameSong() {
+        #expect(score(["KARINA"], 226) == 2)
+        #expect(score(["KARINA"], 180) == 1)
+        #expect(score([], 226) == 1)  // no tags
+        #expect(score(["Someone Else"], 180) == 0)
+        #expect(score([], nil) == 0)
+    }
+
+    @Test func titlesCannotBreakTheQuery() {
+        let query = LocalFileCover.query(title: #"Who? "A*" \"#)
+        #expect(query.contains(#"kMDItemTitle == "Who\? \"A\*\" \\"cd"#))
+        #expect(MDQueryCreate(nil, query as CFString, nil, nil) != nil)
+    }
+}
+
 struct SpotifyErrorTests {
     private func reason(_ status: Int, _ body: String) -> String {
         SpotifyAuthManager.reason(
