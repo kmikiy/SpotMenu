@@ -111,9 +111,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.updateStatusItem()
             }
 
-        // Nobody could answer during the tests
-        if let welcome, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
-            DispatchQueue.main.async { welcome.ask(self.playbackAppearancePreferencesModel) }
+        // Not during the tests: nobody could answer
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            // Starts checking for updates
+            _ = UpdaterManager.shared
+            if let welcome {
+                DispatchQueue.main.async { welcome.ask(self.playbackAppearancePreferencesModel) }
+            }
         }
     }
 
