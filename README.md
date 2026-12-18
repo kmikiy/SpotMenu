@@ -1,127 +1,75 @@
+<img src="website/public/media/app-icon.png" width="72" alt="" align="left">
+
 # SpotMenu
 
-**Spotify & Apple Music in your macOS menu bar**
+Spotify and Apple Music in your Mac’s menu bar.
 
-A minimalist menu bar utility that displays your currently playing track with playback controls, keyboard shortcuts, and a beautiful native UI. Built with Swift and SwiftUI.
+[**Download**](https://github.com/kmikiy/SpotMenu/releases/latest/download/SpotMenu.app.zip) · [Website](https://kmikiy.github.io/SpotMenu/) · [What’s new](https://github.com/kmikiy/SpotMenu/releases/latest) · [Donate](https://paypal.me/kmikiy)
 
-![Demo](https://github.com/user-attachments/assets/4b6b8e15-7180-44f1-abf7-796566a02fbb)
+![SpotMenu’s popover with Liquid Glass controls, and its Live Activity](website/public/media/readme.webp)
 
----
+SpotMenu shows what’s playing and lets you skip, like, seek and change the volume without switching windows. It’s a native app, written in Swift and SwiftUI.
 
-## Features
+## Install
 
-- **Menu Bar Integration** — View artist and song title directly in your menu bar
-- **Playback Controls** — Hover overlay with play/pause, skip, and album art
-- **Volume Control** — Click the speaker icon for a volume slider, click it again to mute
-- **Keyboard Shortcuts** — Global hotkeys for playback control
-- **Track Liking** — Like/unlike tracks via Spotify Web API (Spotify only)
-- **Compact View** — Toggle between full and compact display modes
-- **Live Updates** — Automatically syncs with playback changes
-- **Multi-Player Support** — Auto-detect or manually select Spotify / Apple Music
-- **Fully Customizable** — Configure visuals, shortcuts, and behavior
-
----
-
-## Installation
-
-### Download
-
-Get the latest release from [GitHub Releases](https://github.com/kmikiy/SpotMenu/releases/latest) and open `SpotMenu.app.zip`.
-
-The app is signed and notarized, and includes automatic updates via Sparkle.
-
-### Homebrew
+Download [SpotMenu.app.zip](https://github.com/kmikiy/SpotMenu/releases/latest/download/SpotMenu.app.zip), unzip it, and move SpotMenu to your Applications folder. Or use Homebrew:
 
 ```sh
 brew install --cask spotmenu
 ```
 
-### Build from Source
+SpotMenu is signed and notarized by Apple, and keeps itself up to date. It needs macOS 13 or later. The Liquid Glass design needs macOS 26, and the Live Activity needs macOS 27.3.
 
-**Requirements:** macOS 13+ (Ventura), Xcode 27.3+
+## What it does
 
-```bash
+| Popover | Live Activity |
+| :---: | :---: |
+| <img src="website/public/media/popover-demo.webp" width="300" alt="Skipping songs, liking one and changing the volume in the popover"> | <img src="website/public/media/live-demo.webp" width="420" alt="Opening the Live Activity from the menu bar and skipping songs"> |
+| Opens from the song in the menu bar | Comes and goes with your music |
+
+- **Two designs for the popover.** Liquid Glass, with controls you can drag to the top, middle or bottom, or the original one.
+- **A menu bar item that fits.** Show the title, the artist or both, in one line or two, with the width you choose.
+- **Keyboard shortcuts** for playing, skipping and liking, in every app.
+- **Likes** that go straight to your Spotify library. They need [a short setup](#liking-songs).
+- **Podcasts and audiobooks** with their episodes and chapters.
+- **Album art for local files** in Spotify.
+
+## Using it
+
+| To do this | Do that |
+| --- | --- |
+| Open the player | Click SpotMenu in the menu bar |
+| Show the controls | Move the pointer over the cover |
+| Mute | Click the speaker twice |
+| Open the settings | Click the gear, or open SpotMenu again from Applications |
+
+## Liking songs
+
+Spotify only lets an app like songs for you if you register it. It takes a few minutes, once:
+
+1. Log in to the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and create an app. Any name will do.
+2. Add this redirect URI to it:
+   ```
+   com.github.kmikiy.spotmenu://callback
+   ```
+3. Save, and copy the app’s **Client ID**.
+4. In SpotMenu’s settings, go to **Player** and turn on **Enable Track Liking**.
+5. Paste the Client ID and log in to Spotify.
+
+## Building it
+
+You need Xcode 27.3 or later.
+
+```sh
 git clone https://github.com/kmikiy/SpotMenu.git
 cd SpotMenu
 open SpotMenu.xcodeproj
 ```
 
----
+The website is in [`website`](website) and uses [Astro](https://astro.build). Run `npm install` and `npm run dev` there.
 
-## Spotify Setup
-
-To enable track liking/unliking, you need to set up a Spotify Developer App.
-
-1. Go to [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard)
-2. Log in and click **Create an App**
-3. Enter any name and description
-4. In app settings, click **Edit Settings**
-5. Under **Redirect URIs**, add:
-   ```
-   com.github.kmikiy.spotmenu://callback
-   ```
-6. Save and copy your **Client ID**
-7. In SpotMenu, go to **Preferences → Music Player** and enable Track Liking
-8. Paste your Client ID and complete the login flow
-
----
-
-## Preferences
-
-Access via right-click on the menu bar icon → **Preferences...**
-
-### Music Player
-
-Choose your music player:
-
-- **Automatic** — Uses whichever player is active
-- **Spotify**
-- **Apple Music**
-
-### Playback Appearance
-
-Customize the player overlay:
-
-- Hover Tint Color
-- Foreground Color
-- Blur Intensity
-- Hover Tint Opacity
-
-### Menu Bar
-
-Configure display options:
-
-- Show/hide artist and song title
-- Show playing icon, liked icon, app icon
-- Compact view mode
-- Max width (40–300pt)
-
-### Shortcuts
-
-Set global hotkeys for:
-
-- Play / Pause
-- Next / Previous Track
-- Like / Unlike / Toggle Like (Spotify only)
-
----
-
-## Usage
-
-| Action         | Result                   |
-| -------------- | ------------------------ |
-| Left-click     | Show/hide playback panel |
-| Right-click    | Open context menu        |
-| Hover on panel | Reveal playback controls |
-
----
-
-## Support
-
-If you find SpotMenu useful, consider [supporting development](https://paypal.me/kmikiy).
-
----
+Found a bug, or missing something? [Open an issue](https://github.com/kmikiy/SpotMenu/issues). Pull requests are welcome.
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
+[MIT](LICENSE). SpotMenu isn’t affiliated with Spotify or Apple.
