@@ -7,6 +7,8 @@ class PopoverManager {
         self.window = PopoverWindow(rootView: contentView)
     }
 
+    var isShown: Bool { window.isVisible }
+
     func toggle(relativeTo button: NSStatusBarButton?) {
         guard let button = button else { return }
 

@@ -2,6 +2,32 @@ import AppKit
 import Testing
 @testable import SpotMenu
 
+struct StatusItemVisibilityTests {
+    private func shows(
+        liveActivity: Bool = false, hides: Bool = true, idleFor: TimeInterval = 60,
+        isOpen: Bool = false
+    ) -> Bool {
+        AppDelegate.showsStatusItem(
+            usesLiveActivity: liveActivity, hidesWhenNotPlaying: hides,
+            idleFor: idleFor, isOpen: isOpen)
+    }
+
+    @Test func hidesOnlyWhenAskedAndIdle() {
+        #expect(shows(hides: false))
+        #expect(!shows())
+        #expect(shows(idleFor: 0))  // playing
+        #expect(shows(idleFor: 2))  // just paused
+    }
+
+    @Test func staysWhileItsPopoverIsOpen() {
+        #expect(shows(isOpen: true))
+    }
+
+    @Test func liveActivityStandsInForIt() {
+        #expect(!shows(liveActivity: true, hides: false, idleFor: 0))
+    }
+}
+
 struct LiveActivityStepTests {
     private let playing = NowPlayingState(title: "A", artist: "B", isPlaying: true)
     private let paused = NowPlayingState(title: "A", artist: "B", isPlaying: false)

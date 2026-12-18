@@ -18,41 +18,41 @@ struct MenuBarPreferencesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                if #available(macOS 27.3, *) {
-                    Form {
-                        Section {
+                Form {
+                    Section {
+                        if #available(macOS 27.3, *) {
                             Picker("Show in Menu Bar As", selection: $model.useLiveActivity) {
                                 Text("SpotMenu Item").tag(false)
                                 Text("Live Activity").tag(true)
                             }
-                            if model.useLiveActivity {
-                                Toggle("Hide When Paused", isOn: $model.hideLiveActivityWhenPaused)
-                            }
-                        } footer: {
-                            if model.useLiveActivity {
-                                Text(
-                                    "Appears when music starts playing. To get back to these settings, open SpotMenu again."
-                                )
-                            }
                         }
-                        if model.useLiveActivity {
-                            Section("In the Menu Bar") {
-                                Toggle("Show Album Art", isOn: $model.showLiveActivityArtwork)
-                                Toggle("Show Waveform", isOn: $model.showLiveActivityWaveform)
-                                if model.showLiveActivityWaveform {
-                                    Toggle("Animate Waveform", isOn: $model.animateWaveform)
-                                }
-                                Toggle("Scroll Long Titles and Artists", isOn: $model.scrollLongText)
-                            }
-                            Section("When Opened") {
-                                Toggle("Animate Waveform", isOn: $model.animateCardWaveform)
-                                Toggle("Scroll Long Titles and Artists", isOn: $model.scrollLongCardText)
-                            }
+                        Toggle("Hide When Nothing Is Playing", isOn: $model.hideWhenNotPlaying)
+                    } footer: {
+                        if model.showsLiveActivity {
+                            Text(
+                                "Appears when music starts playing. To get back to these settings, open SpotMenu again."
+                            )
+                        } else if model.hideWhenNotPlaying {
+                            Text("To get back to these settings while it's hidden, open SpotMenu again.")
                         }
                     }
-                    .formStyle(.grouped)
-                    .scrollContentBackground(.hidden)
+                    if model.showsLiveActivity {
+                        Section("In the Menu Bar") {
+                            Toggle("Show Album Art", isOn: $model.showLiveActivityArtwork)
+                            Toggle("Show Waveform", isOn: $model.showLiveActivityWaveform)
+                            if model.showLiveActivityWaveform {
+                                Toggle("Animate Waveform", isOn: $model.animateWaveform)
+                            }
+                            Toggle("Scroll Long Titles and Artists", isOn: $model.scrollLongText)
+                        }
+                        Section("When Opened") {
+                            Toggle("Animate Waveform", isOn: $model.animateCardWaveform)
+                            Toggle("Scroll Long Titles and Artists", isOn: $model.scrollLongCardText)
+                        }
+                    }
                 }
+                .formStyle(.grouped)
+                .scrollContentBackground(.hidden)
 
                 Form {
                     Section {
