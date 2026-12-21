@@ -499,6 +499,15 @@ private struct Progress: View {
             .frame(height: 12)
             .clipShape(.capsule)
             .opacity(0.6)
+            .overlay {
+                // Only our card sends this. It tells the app that a drag ended on our bar, and not
+                // at the same spot in another app's card. See LiveActivityScrubber.
+                Button(intent: PlaybackCommandIntent(.ignore)) {
+                    Color.clear.frame(height: 28).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
+            }
     }
 
     private func time(_ seconds: TimeInterval) -> String {
