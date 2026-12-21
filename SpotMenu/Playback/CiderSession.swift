@@ -216,7 +216,7 @@ final class CiderSession: ObservableObject {
             totalTime: info.totalTime, currentTime: elapsed,
             image: info.image,
             isLiked: libraryAuthorizationRequired ? nil : (favoriteStatus ?? info.isLiked),
-            longFormInfo: info.longFormInfo)
+            longFormInfo: info.longFormInfo, volume: nil)
         currentInfo = updated
         onPlayback?(updated, trackChanged)
     }
@@ -338,7 +338,7 @@ extension CiderSession {
         let updated = PlaybackInfo(artist: info.artist, title: info.title,
             isPlaying: playing, imageURL: info.imageURL, totalTime: info.totalTime,
             currentTime: info.currentTime, image: info.image, isLiked: info.isLiked,
-            longFormInfo: info.longFormInfo)
+            longFormInfo: info.longFormInfo, volume: nil)
         publish(updated, elapsed: elapsed, trackChanged: false)
     }
 
@@ -357,7 +357,7 @@ extension CiderSession {
                         let updated = PlaybackInfo(artist: info.artist, title: info.title,
                             isPlaying: playing, imageURL: info.imageURL,
                             totalTime: info.totalTime, currentTime: info.currentTime,
-                            image: info.image, isLiked: info.isLiked, longFormInfo: info.longFormInfo)
+                            image: info.image, isLiked: info.isLiked, longFormInfo: info.longFormInfo, volume: nil)
                         publish(updated, elapsed: elapsed, trackChanged: false)
                     case .previous, .next:
                         progress.markTrackChange()

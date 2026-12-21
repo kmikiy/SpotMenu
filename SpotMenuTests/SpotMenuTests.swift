@@ -157,6 +157,7 @@ struct LiveActivityScrubberTests {
     }
 }
 
+@MainActor
 struct StatusItemTextTests {
     private func text(artist: Bool = true, titleFirst: Bool) -> String {
         let model = StatusItemModel()

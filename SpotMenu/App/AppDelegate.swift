@@ -301,7 +301,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     animatesWaveform: menuBarPreferencesModel.animateWaveform,
                     animatesCardWaveform: menuBarPreferencesModel.animateCardWaveform,
                     canLike: playbackModel.isLikingImplemented
-                        && musicPlayerPreferencesModel.likingEnabled,
+                        && (playbackModel.usesPlayerLiking || musicPlayerPreferencesModel.likingEnabled),
                     isLiked: playbackModel.isLiked == true,
                     scrollsText: scrollsText,
                     scrollsCardText: menuBarPreferencesModel.scrollLongCardText,

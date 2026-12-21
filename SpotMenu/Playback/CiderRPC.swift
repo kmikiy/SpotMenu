@@ -186,7 +186,7 @@ struct CiderSnapshot {
             artist: artist, title: title, isPlaying: state == "playing", imageURL: artworkURL,
             totalTime: max(1, duration), currentTime: max(0, elapsed), image: nil,
             isLiked: fields["inFavorites"] as? Bool ?? item["inFavorites"] as? Bool,
-            longFormInfo: nil))
+            longFormInfo: nil, volume: nil))
     }
 }
 
