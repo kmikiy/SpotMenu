@@ -3,13 +3,25 @@ import AppKit
 /// Dragging the Live Activity's progress bar. Live Activities only know clicks, so
 /// this finds the open card on screen, draws a bar over its own, and follows the mouse.
 ///
+/// Why the seek waits: macOS gives every open Live Activity card the same window, owned by
+/// MenuBarAgent, so from here another app's card (a screen recording, a timer) looks exactly
+/// like ours, and a drag at the height of our bar would move the song. The cards also swap
+/// places as activities come and go, so their position can't tell either. Only our card can
+/// reach us: the invisible button on its bar sends a command when the mouse is released on
+/// it, see `cardClicked`. Without that command there is no seek.
+///
 /// ponytail: relies on the layout of PlayerCard and on the card's window belonging to
-/// MenuBarAgent. If that changes, the bar just stops reacting. Another app's open card
-/// looks the same from here, so a click at the same spot in it would also seek.
+/// MenuBarAgent. If that changes, the bar just stops reacting.
 @MainActor
 final class LiveActivityScrubber {
     private var panel: NSPanel?
     private var monitor: Any?
+    private var pressedAt = Date.distantPast
+    private var clickedAt = Date.distantPast
+    /// The seek, until our card confirms the drag.
+    private var pending: (() -> Void)?
+    /// Where our card was last time, to not draw the bar over another app's card.
+    private var ourCard: CGRect?
     /// Whether the last click was on the artwork or the text next to it.
     private(set) var clickedSong = false
 
@@ -39,6 +51,12 @@ final class LiveActivityScrubber {
         let bar = Self.bar(inWindow: window)
         guard canSeek, bar.insetBy(dx: -6, dy: -7).contains(mouse()) else { return }
 
+        // A drag on another card a moment ago is still waiting; it gets no answer
+        if pending != nil {
+            pending = nil
+            panel?.close()
+        }
+        pressedAt = Date()
         let view = BarView(frame: NSRect(origin: .zero, size: bar.size))
         view.fraction = Self.fraction(at: mouse().x, in: bar)
         let panel = NSPanel(
@@ -52,6 +70,7 @@ final class LiveActivityScrubber {
         panel.ignoresMouseEvents = true
         panel.level = .screenSaver
         panel.contentView = view
+        if let ourCard, ourCard != window { panel.alphaValue = 0 }
         panel.orderFrontRegardless()
         self.panel = panel
 
@@ -59,14 +78,42 @@ final class LiveActivityScrubber {
             [weak self] event in
             view.fraction = Self.fraction(at: mouse().x, in: bar)
             guard event.type == .leftMouseUp else { return }
-            seek(view.fraction)
-            MainActor.assumeIsolated { self?.finish() }
+            let fraction = view.fraction
+            MainActor.assumeIsolated { self?.release { seek(fraction) } }
         }
     }
 
-    private func finish() {
+    private func release(_ seek: @escaping () -> Void) {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        guard clickedAt < pressedAt else { return confirmed(seek) }
+        pending = seek
+        let pressed = pressedAt
+        // The command takes about half a second
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self, pending != nil, pressedAt == pressed else { return }
+            pending = nil
+            panel?.close()
+            panel = nil
+        }
+    }
+
+    /// Any command from our card, also from a click next to its buttons. It proves that the
+    /// open card is ours.
+    func cardClicked() {
+        clickedAt = Date()
+        ourCard = Self.cardWindow() ?? ourCard
+        if let pending { confirmed(pending) }
+    }
+
+    private func confirmed(_ seek: () -> Void) {
+        pending = nil
+        seek()
+        panel?.alphaValue = 1
+        finish()
+    }
+
+    private func finish() {
         // Until macOS has drawn the card with the new position
         let panel = panel
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {

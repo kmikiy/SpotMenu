@@ -59,6 +59,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             guard let command = notification.object as? String else { return }
             MainActor.assumeIsolated {
                 let command = PlaybackCommand(rawValue: command)
+                // Proves to the scrubber that the open card is ours
+                self?.liveActivityScrubber.cardClicked()
                 // The next song would have to wait until macOS has drawn a scroll step
                 if command == .previous || command == .next { self?.scrolling?.cancel() }
                 switch command {
