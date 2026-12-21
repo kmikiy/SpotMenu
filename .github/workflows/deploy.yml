@@ -41,6 +41,7 @@ jobs:
           path: ./website/dist
 
   deploy:
+    if: github.repository == 'kmikiy/SpotMenu'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

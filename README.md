@@ -89,7 +89,7 @@ Set `SPOTMENU_BUILD_DIR` to use a different build directory.
 ### Continuous integration
 
 The CI branch adds macOS build and unit-test checks, SwiftLint, Swift formatting, and shell syntax checks.
-Builds use the runner's selected Xcode and ad-hoc signing on GitHub's `macos-26` runners, without a developer certificate or signing secrets.
+CI builds and tests the app with Xcode 27.3 on GitHub's `xcode-27` runners. It uses ad-hoc signing without a developer certificate or signing secrets.
 The live Spotifast test remains an explicit local check because CI has no signed-in music player.
 
 SwiftLint checks correctness rules in `.swiftlint.yml`. Swift's formatter owns layout, with four-space indentation and a 120-column limit.
@@ -102,7 +102,7 @@ Use `./scripts/test-results.sh path/to/results.xcresult` to read an Xcode test s
 Run `mise install node actionlint swiftlint osv-scanner` to install the tools. The mise shims select their pinned versions.
 Run `./scripts/website.sh install` for a clean npm install, then `./scripts/website.sh build`.
 Use `./scripts/website.sh preview` to preview the build at `http://localhost:4321/SpotMenu/`.
-CI and Pages deployment use the same Node pin. Pull requests also build the website.
+CI and Pages deployment use the same Node pin. Pull requests and forks build the website. Only `kmikiy/SpotMenu` deploys it to GitHub Pages.
 
 The dependency workflow runs on pushes, pull requests, manual dispatch, and daily at 00:00 UTC.
 OSV-Scanner 2.7.0 checks SwiftPM and website/npm dependencies in separate jobs, including transitive dependencies.
