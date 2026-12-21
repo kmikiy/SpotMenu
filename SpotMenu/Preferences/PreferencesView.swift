@@ -3,8 +3,8 @@ import SwiftUI
 enum PreferencesSection: String, CaseIterable, Identifiable {
     case general = "General"
     case player = "Player"
-    case appearance = "Popover"
     case menuBar = "Menu Bar"
+    case appearance = "Popover"
     case shortcuts = "Shortcuts"
     case about = "About"
 
@@ -37,9 +37,16 @@ struct PreferencesView: View {
 
     @State private var selectedSection: PreferencesSection? = .general
 
+    /// The popover never opens while the Live Activity stands in for it
+    private var sections: [PreferencesSection] {
+        PreferencesSection.allCases.filter {
+            $0 != .appearance || !menuBarPreferencesModel.showsLiveActivity
+        }
+    }
+
     var body: some View {
         NavigationSplitView {
-            List(PreferencesSection.allCases, selection: $selectedSection) {
+            List(sections, selection: $selectedSection) {
                 section in
                 Label(section.rawValue, systemImage: section.icon)
                     .tag(section)
