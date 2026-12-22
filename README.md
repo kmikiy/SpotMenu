@@ -88,13 +88,13 @@ Set `SPOTMENU_BUILD_DIR` to use a different build directory.
 
 ### Continuous integration
 
-The CI branch adds macOS build and unit-test checks, SwiftLint, Swift formatting, and shell syntax checks.
+CI runs on pull requests and pushes to `master`. Manual runs are available once the workflow reaches the default branch.
 CI builds and tests the app with Xcode 27.3 on GitHub's `xcode-27` runners. It uses ad-hoc signing without a developer certificate or signing secrets.
 The live Spotifast test remains an explicit local check because CI has no signed-in music player.
 
 SwiftLint checks correctness rules in `.swiftlint.yml`. Swift's formatter owns layout, with four-space indentation and a 120-column limit.
 Run `./scripts/format.sh --write` to apply formatting, or `./scripts/format.sh --check` to check without changes.
-CI installs the pinned SwiftLint and actionlint versions through mise. Swift's formatter is included in Xcode.
+Lint and formatting run on Ubuntu 24.04. CI installs the pinned SwiftLint and actionlint versions through mise and uses the runner's Swift toolchain for `swift format`.
 Run `./scripts/test-ci.sh` to test with CI signing and locked Swift dependencies.
 Use `./scripts/test-results.sh path/to/results.xcresult` to read an Xcode test summary.
 
@@ -104,7 +104,7 @@ Run `./scripts/website.sh install` for a clean npm install, then `./scripts/webs
 Use `./scripts/website.sh preview` to preview the build at `http://localhost:4321/SpotMenu/`.
 CI and Pages deployment use the same Node pin. Pull requests and forks build the website. Only `kmikiy/SpotMenu` deploys it to GitHub Pages.
 
-The dependency workflow runs on pushes, pull requests, manual dispatch, and daily at 00:00 UTC.
+The dependency workflow runs on the same events as CI and daily at 00:00 UTC.
 OSV-Scanner 2.7.0 checks SwiftPM and website/npm dependencies in separate jobs, including transitive dependencies.
 Each job fails on known vulnerabilities and uploads its own JSON report, even when the other job fails.
 The daily schedule starts after the workflow reaches the default branch.
