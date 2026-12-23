@@ -3,10 +3,10 @@
     <channel>
         <title>SpotMenu</title>
         <item>
-            <title>2.4.3</title>
-            <pubDate>Mon, 21 Dec 2026 14:03:30 +0000</pubDate>
-            <sparkle:version>v576:4eceb20</sparkle:version>
-            <sparkle:shortVersionString>2.4.3</sparkle:shortVersionString>
+            <title>2.4.4</title>
+            <pubDate>Wed, 23 Dec 2026 16:22:05 +0000</pubDate>
+            <sparkle:version>v579:a083dd5</sparkle:version>
+            <sparkle:shortVersionString>2.4.4</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <sparkle:fullReleaseNotesLink>https://github.com/kmikiy/SpotMenu/releases</sparkle:fullReleaseNotesLink>
             <description><![CDATA[
@@ -30,9 +30,10 @@
                     <li>New in 2.4.1: the welcome window stays in front</li>
                     <li>New in 2.4.2: no Popover settings while the Live Activity is on</li>
                     <li>New in 2.4.3: dragging in another app's Live Activity no longer moves your song</li>
+                    <li>New in 2.4.4: the album art shows in the menu bar again</li>
                 </ul>
             ]]></description>
-            <enclosure url="https://github.com/kmikiy/SpotMenu/releases/download/v2.4.3/SpotMenu.app.zip" length="3460827" type="application/octet-stream" sparkle:edSignature="b9YutoAonhMe5KpEfeF8Gh1QiDxXlwnPgD9MTQJrOeUq0lLnte1B9bl1CgMZJnYnZqyJjJzPbE+ilOPV3Yv1Bg=="/>
+            <enclosure url="https://github.com/kmikiy/SpotMenu/releases/download/v2.4.4/SpotMenu.app.zip" length="3461786" type="application/octet-stream" sparkle:edSignature="SXgm4ukWz+3gNYUVUMxVdOfz7frOuDbYgMRvcSh96d47Uaa2WmD8bxh59POuIoDR8ZRrmRKX7teGrUSFqfr3DA=="/>
         </item>
     </channel>
 </rss>
