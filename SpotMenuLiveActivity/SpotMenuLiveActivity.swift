@@ -285,9 +285,9 @@ private struct Artwork: View {
         Group {
             if let artwork,
                 let file = SharedArtwork.folder?.appendingPathComponent(artwork.file),
-                let image = NSImage(contentsOf: file)
+                let image = thumbnail(of: file)
             {
-                Image(nsImage: image).resizable()
+                Image(decorative: image, scale: 2).resizable()
             } else {
                 Image(systemName: "music.note")
                     .font(.system(size: size * 0.5))
@@ -297,6 +297,18 @@ private struct Artwork: View {
         }
         .frame(width: size, height: size)
         .clipShape(.rect(cornerRadius: size * 0.2))
+    }
+
+    /// macOS grays out images with more pixels than their place has. In the menu
+    /// bar that is only about 84 x 80 when the main display isn't Retina.
+    private func thumbnail(of file: URL) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(
+            source, 0,
+            [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: size * 2,
+            ] as CFDictionary)
     }
 }
 
