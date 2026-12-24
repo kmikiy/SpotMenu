@@ -148,7 +148,7 @@ struct PlaybackView: View {
         VStack(spacing: 0) {
             HStack {
                 Button(action: model.openMusicApp) {
-                    Image(model.playerIconName)
+                    model.playerIcon
                         .renderingMode(.template)
                         .resizable()
                         .scaledToFit()
@@ -233,7 +233,8 @@ struct PlaybackView: View {
                         ),
                         range: 0...model.totalTime,
                         foregroundColor: preferences.foregroundColor.color,
-                        trackColor: preferences.foregroundColor.color
+                        trackColor: preferences.foregroundColor.color,
+                        commitOnEnd: model.usesPlayerLiking
                     )
                     .frame(maxWidth: .infinity)
 
@@ -246,7 +247,7 @@ struct PlaybackView: View {
                     .fixedSize(horizontal: true, vertical: false)
 
                     if model.isLikingImplemented
-                        && musicPlayerPreferencesModel.likingEnabled
+                        && (model.usesPlayerLiking || musicPlayerPreferencesModel.likingEnabled)
                     {
                         Button(action: model.toggleLiked) {
                             Image(systemName: model.isLiked == true ? "heart.fill" : "heart")

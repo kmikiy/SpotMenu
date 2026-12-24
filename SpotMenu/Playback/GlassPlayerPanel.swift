@@ -50,7 +50,7 @@ struct GlassPlayerPanel: View {
 
             Spacer(minLength: 0)
 
-            iconButton(Image(model.playerIconName).renderingMode(.template), size: 17) {
+            iconButton(model.playerIcon.renderingMode(.template), size: 17) {
                 model.openMusicApp()
             }
             iconButton(Image(systemName: "gearshape.fill"), size: 17) {
@@ -91,7 +91,7 @@ struct GlassPlayerPanel: View {
                     )
                 }
                 Spacer()
-                if model.isLikingImplemented, musicPlayerPreferencesModel.likingEnabled {
+                if model.isLikingImplemented, (model.usesPlayerLiking || musicPlayerPreferencesModel.likingEnabled) {
                     heart
                 }
             }
