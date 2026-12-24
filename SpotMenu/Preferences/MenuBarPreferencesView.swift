@@ -95,7 +95,7 @@ struct MenuBarPreferencesView: View {
                 Section {
                     Toggle("Show Playing Icon", isOn: $model.showIsPlayingIcon)
                     if playbackModel.isLikingImplemented
-                        && musicPlayerPreferencesModel.likingEnabled
+                        && (playbackModel.usesPlayerLiking || musicPlayerPreferencesModel.likingEnabled)
                     {
                         Toggle(
                             "Show Liked Icon",
@@ -103,7 +103,7 @@ struct MenuBarPreferencesView: View {
                                 get: { model.showIsLikedIcon },
                                 set: { newValue in
                                     model.showIsLikedIcon = newValue
-                                    if newValue && !isSpotifyAuthenticated {
+                                    if newValue && playbackModel.playerType == .spotify && !isSpotifyAuthenticated {
                                         LoginWindowManager.showLoginWindow(
                                             with: musicPlayerPreferencesModel
                                         )

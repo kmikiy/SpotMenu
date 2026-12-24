@@ -175,7 +175,7 @@ struct WelcomeView: View {
         let titleFirst = musicPlayerPreferencesModel.showTitleFirst
         return WelcomePicture {
             HStack(spacing: 4) {
-                Image(example.playerIconName).renderingMode(.template).resizable()
+                example.playerIcon.renderingMode(.template).resizable()
                     .frame(width: 14, height: 14)
                 VStack(spacing: -2) {
                     Text(titleFirst ? example.title : example.artist)

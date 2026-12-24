@@ -301,7 +301,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     animatesWaveform: menuBarPreferencesModel.animateWaveform,
                     animatesCardWaveform: menuBarPreferencesModel.animateCardWaveform,
                     canLike: playbackModel.isLikingImplemented
-                        && musicPlayerPreferencesModel.likingEnabled,
+                        && (playbackModel.usesPlayerLiking || musicPlayerPreferencesModel.likingEnabled),
                     isLiked: playbackModel.isLiked == true,
                     scrollsText: scrollsText,
                     scrollsCardText: menuBarPreferencesModel.scrollLongCardText,
@@ -346,18 +346,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         statusItemModel.title = playbackModel.title
         statusItemModel.isPlaying = playbackModel.isPlaying
         statusItemModel.isLiked = playbackModel.isLiked
-        statusItemModel.playerIconName = playbackModel.playerIconName
 
         // Update width immediately and synchronously after model changes
         StatusItemConfigurator.updateWidth(
             statusItem: statusItem,
             maxWidth: menuBarPreferencesModel.maxStatusItemWidth
         )
-        
+
         // Force immediate layout update to prevent truncation flash
         statusItem.button?.needsLayout = true
         statusItem.button?.layoutSubtreeIfNeeded()
-        
+
         // Ensure the hosting view updates its layout immediately
         if let hostingView = statusItem.button?.subviews.compactMap({ $0 as? NSHostingView<StatusItemView> }).first {
             hostingView.needsLayout = true

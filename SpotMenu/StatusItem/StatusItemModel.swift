@@ -1,12 +1,12 @@
 import AppKit
 import Foundation
 
+@MainActor
 class StatusItemModel: ObservableObject {
     @Published var artist: String = ""
     @Published var title: String = ""
     @Published var isPlaying: Bool = false
     @Published var isLiked: Bool? = nil
-    @Published var playerIconName: String = "SpotifyIcon"
 
     struct DisplayOptions {
         let showIcon: Bool
@@ -27,7 +27,7 @@ class StatusItemModel: ObservableObject {
     ) -> DisplayOptions {
         let showHeartIcon =
             isLiked == true && playbackModel.isLikingImplemented
-            && musicPlayerPreferencesModel.likingEnabled
+            && (playbackModel.usesPlayerLiking || musicPlayerPreferencesModel.likingEnabled)
             && menuBarPreferencesModel.showIsLikedIcon
 
         let showMusicIcon =
@@ -75,7 +75,8 @@ class StatusItemModel: ObservableObject {
         let artistText = displayOptions.showArtist ? artist : nil
         let titleText = displayOptions.showTitle ? title : nil
 
-        let label = (displayOptions.showTitleFirst
+        let label =
+            (displayOptions.showTitleFirst
             ? [titleText, artistText] : [artistText, titleText])
             .compactMap { $0 }
             .joined(
