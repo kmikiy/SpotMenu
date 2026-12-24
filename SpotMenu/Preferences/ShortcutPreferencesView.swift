@@ -28,7 +28,7 @@ struct ShortcutPreferencesView: View {
                 }
             }
 
-            if model.isLikingImplemented && musicPlayerPreferencesModel.likingEnabled {
+            if model.isLikingImplemented && (model.usesPlayerLiking || musicPlayerPreferencesModel.likingEnabled) {
                 Section("Liking") {
                     recorder("Like Track", .likeTrack)
                     recorder("Unlike Track", .unlikeTrack)

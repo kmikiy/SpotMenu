@@ -301,7 +301,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     animatesWaveform: menuBarPreferencesModel.animateWaveform,
                     animatesCardWaveform: menuBarPreferencesModel.animateCardWaveform,
                     canLike: playbackModel.isLikingImplemented
-                        && musicPlayerPreferencesModel.likingEnabled,
+                        && (playbackModel.usesPlayerLiking || musicPlayerPreferencesModel.likingEnabled),
                     isLiked: playbackModel.isLiked == true,
                     scrollsText: scrollsText,
                     scrollsCardText: menuBarPreferencesModel.scrollLongCardText,
@@ -346,7 +346,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         statusItemModel.title = playbackModel.title
         statusItemModel.isPlaying = playbackModel.isPlaying
         statusItemModel.isLiked = playbackModel.isLiked
-        statusItemModel.playerIconName = playbackModel.playerIconName
 
         // Update width immediately and synchronously after model changes
         StatusItemConfigurator.updateWidth(
