@@ -11,6 +11,13 @@ extension Notification.Name {
 enum PlayerType {
     case spotify
     case appleMusic
+
+    var bundleIdentifier: String {
+        switch self {
+        case .spotify: return "com.spotify.client"
+        case .appleMusic: return "com.apple.Music"
+        }
+    }
 }
 
 enum LongFormTitleStyle: String, CaseIterable, Identifiable {

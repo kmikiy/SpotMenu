@@ -17,6 +17,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var preferencesWindow: NSWindow?
     var eventMonitor: Any?
     var menuBarPreferencesModelCancellable: AnyCancellable?
+    private var mediaKeysCancellable: AnyCancellable?
     var isUsingCustomStatusView = false
     let liveActivityArtwork = LiveActivityArtwork()
     private let liveActivityScrubber = LiveActivityScrubber()
@@ -106,6 +107,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         )
 
         setupKeyboardShortcuts()
+        mediaKeysCancellable = musicPlayerPreferencesModel.$overridesMediaKeys
+            .combineLatest(playbackModel.$playerType)
+            .map { isOn, player in isOn ? player.bundleIdentifier : nil }
+            .removeDuplicates()
+            .sink { app in MainActor.assumeIsolated { MediaKeys.pin(to: app) } }
         updateStatusItem()
 
         menuBarPreferencesModelCancellable = menuBarPreferencesModel
@@ -151,6 +157,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        MediaKeys.pin(to: nil)
         if #available(macOS 27.3, *) {
             LiveActivityManager.shared.endBeforeQuit()
         }

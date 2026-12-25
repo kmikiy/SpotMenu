@@ -22,6 +22,18 @@ struct ShortcutPreferencesView: View {
 
     var body: some View {
         Form {
+            if MediaKeys.canPin {
+                Section {
+                    Toggle(
+                        "Always Control the Music Player",
+                        isOn: $musicPlayerPreferencesModel.overridesMediaKeys)
+                } header: {
+                    Text("Media Keys")
+                } footer: {
+                    Text("Previous, play/pause and next go to your player, even while a browser plays.")
+                }
+            }
+
             Section("Playback") {
                 ForEach(MediaAction.allCases) { action in
                     recorder(action.rawValue, action.shortcutName)
