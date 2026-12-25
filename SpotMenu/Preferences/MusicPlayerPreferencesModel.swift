@@ -46,6 +46,14 @@ class MusicPlayerPreferencesModel: ObservableObject {
         }
     }
 
+    /// The media keys control the player here, whatever else is playing.
+    @Published var overridesMediaKeys: Bool {
+        didSet {
+            UserDefaults.standard.set(
+                overridesMediaKeys, forKey: "musicPlayer.overridesMediaKeys")
+        }
+    }
+
     /// Searched for the covers of local files, besides Downloads and Music.
     @Published var localFilesFolder: URL? {
         didSet {
@@ -85,6 +93,7 @@ class MusicPlayerPreferencesModel: ObservableObject {
             defaults.object(forKey: "musicPlayer.likingEnabled") as? Bool ?? true
 
         spotifyClientID = defaults.string(forKey: "spotify.clientID")
+        overridesMediaKeys = defaults.bool(forKey: "musicPlayer.overridesMediaKeys")
         showTitleFirst =
             defaults.object(forKey: "musicPlayer.showTitleFirst") as? Bool ?? true
 
