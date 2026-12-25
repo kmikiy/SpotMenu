@@ -1,7 +1,6 @@
-import CoreServices
 import Foundation
 
-/// Sets a player's `sound volume` via raw Apple Events on a background queue.
+/// Sets a player's `sound volume` via Apple Events on a background queue.
 ///
 /// Compared to running `NSAppleScript` on the main thread for every slider
 /// tick, this skips script compilation, never blocks the UI, and coalesces
@@ -41,61 +40,11 @@ final class VolumeEventSender {
             pending = nil
             lock.unlock()
 
-            Self.sendSetVolumeEvent(
-                volume: next.volume,
-                bundleIdentifier: next.bundleIdentifier
-            )
+            // Wait for the reply so the next value is only sent once the player
+            // has applied this one; errors (e.g. player not running) are ignored.
+            PlayerEvent.set(
+                "pVol", to: NSAppleEventDescriptor(int32: Int32(next.volume)),
+                in: next.bundleIdentifier, timeout: 1)
         }
-    }
-
-    /// Equivalent of `tell application id "<bundle>" to set sound volume to N`.
-    private static func sendSetVolumeEvent(
-        volume: Int,
-        bundleIdentifier: String
-    ) {
-        // `sound volume` is property 'pVol' in both Spotify's and Music's sdef.
-        let soundVolumeProperty: DescType = 0x7056_6F6C  // 'pVol'
-
-        let specifier = NSAppleEventDescriptor.record()
-        specifier.setDescriptor(
-            NSAppleEventDescriptor(typeCode: DescType(cProperty)),
-            forKeyword: AEKeyword(keyAEDesiredClass)
-        )
-        specifier.setDescriptor(
-            NSAppleEventDescriptor.null(),
-            forKeyword: AEKeyword(keyAEContainer)
-        )
-        specifier.setDescriptor(
-            NSAppleEventDescriptor(enumCode: DescType(formPropertyID)),
-            forKeyword: AEKeyword(keyAEKeyForm)
-        )
-        specifier.setDescriptor(
-            NSAppleEventDescriptor(typeCode: soundVolumeProperty),
-            forKeyword: AEKeyword(keyAEKeyData)
-        )
-        guard
-            let objectSpecifier = specifier.coerce(
-                toDescriptorType: DescType(typeObjectSpecifier)
-            )
-        else { return }
-
-        let event = NSAppleEventDescriptor.appleEvent(
-            withEventClass: AEEventClass(kAECoreSuite),
-            eventID: AEEventID(kAESetData),
-            targetDescriptor: NSAppleEventDescriptor(
-                bundleIdentifier: bundleIdentifier
-            ),
-            returnID: AEReturnID(kAutoGenerateReturnID),
-            transactionID: AETransactionID(kAnyTransactionID)
-        )
-        event.setParam(objectSpecifier, forKeyword: AEKeyword(keyDirectObject))
-        event.setParam(
-            NSAppleEventDescriptor(int32: Int32(volume)),
-            forKeyword: AEKeyword(keyAEData)
-        )
-
-        // Wait for the reply so the next value is only sent once the player
-        // has applied this one; errors (e.g. player not running) are ignored.
-        _ = try? event.sendEvent(options: [.waitForReply], timeout: 1)
     }
 }

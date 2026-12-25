@@ -1,18 +1,21 @@
 import SwiftUI
 
 class PopoverManager {
-    private var window: PopoverWindow
+    /// Made when it's first opened. Many only use the Live Activity.
+    private lazy var window = makeWindow()
+    private let makeWindow: () -> PopoverWindow
+    private(set) var isShown = false
 
     init<Content: View>(contentView: Content) {
-        self.window = PopoverWindow(rootView: contentView)
+        makeWindow = { PopoverWindow(rootView: contentView) }
     }
 
-    var isShown: Bool { window.isVisible }
+    var onChange: (_ isShown: Bool) -> Void = { _ in }
 
     func toggle(relativeTo button: NSStatusBarButton?) {
         guard let button = button else { return }
 
-        if window.isVisible {
+        if isShown {
             dismiss()
         } else {
             show(relativeTo: button)
@@ -47,6 +50,8 @@ class PopoverManager {
         window.setFrameOrigin(NSPoint(x: popoverX, y: popoverY))
         window.alphaValue = 0
         window.makeKeyAndOrderFront(nil)
+        isShown = true
+        onChange(true)
 
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.2
@@ -67,13 +72,15 @@ class PopoverManager {
     }
 
     func dismiss() {
-        guard window.isVisible else { return }
+        guard isShown else { return }
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.2
             window.animator().alphaValue = 0
         } completionHandler: {
             self.window.orderOut(nil)
             self.window.alphaValue = 1
+            self.isShown = false
+            self.onChange(false)
         }
     }
 }
