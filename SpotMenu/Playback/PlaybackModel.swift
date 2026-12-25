@@ -143,10 +143,7 @@ class PlaybackModel: ObservableObject {
         self.playerType = type
 
         fetchInfo()
-        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
-            guard Date() >= self.ignorePolledVolumeUntil else { return }
-            self.fetchInfo()
-        }
+        startPolling()
 
         // Both players announce play, pause and track changes whatever caused
         // them (media keys, headphones, their own window), so don't wait for
@@ -162,6 +159,26 @@ class PlaybackModel: ObservableObject {
             ) { [weak self] _ in
                 self?.fetchInfo()
             }
+        }
+
+        // They don't always say goodbye
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification,
+            object: nil, queue: .main
+        ) { [weak self] notification in
+            let app =
+                notification.userInfo?[NSWorkspace.applicationUserInfoKey]
+                as? NSRunningApplication
+            guard ["com.spotify.client", "com.apple.Music"].contains(app?.bundleIdentifier)
+            else { return }
+            self?.fetchInfo()
+        }
+
+        // The Live Activity may have expired
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.fetchInfo()
         }
 
         NotificationCenter.default.addObserver(
@@ -190,6 +207,28 @@ class PlaybackModel: ObservableObject {
         currentTime = 83
         isLiked = true
         volume = 70
+    }
+
+    /// While the popover is open, which shows the position and the volume. Players don't
+    /// announce those.
+    var isWatched = false {
+        didSet {
+            guard isWatched != oldValue else { return }
+            startPolling()
+            // Not before the popover is on screen
+            if isWatched { DispatchQueue.main.async { self.fetchInfo() } }
+        }
+    }
+
+    /// Each fetch keeps the player busy too, so rarely unless someone looks.
+    private func startPolling() {
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: isWatched ? 2 : 300, repeats: true) {
+            [weak self] _ in
+            guard let self, Date() >= ignorePolledVolumeUntil else { return }
+            fetchInfo()
+        }
+        timer?.tolerance = isWatched ? 0.2 : 60
     }
 
     func switchPlayer(to newPreference: PreferredPlayer) {
@@ -450,12 +489,12 @@ class PlaybackModel: ObservableObject {
 }
 
 func runAppleScript(_ script: String) -> String? {
+    NSAppleScript(source: script).flatMap(runAppleScript)
+}
+
+func runAppleScript(_ script: NSAppleScript) -> String? {
     var error: NSDictionary?
-    if let scriptObject = NSAppleScript(source: script) {
-        let output = scriptObject.executeAndReturnError(&error)
-        return output.stringValue
-    }
-    return nil
+    return script.executeAndReturnError(&error).stringValue
 }
 
 func openApp(bundleIdentifier: String) {

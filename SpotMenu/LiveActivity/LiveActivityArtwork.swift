@@ -43,22 +43,18 @@ final class LiveActivityArtwork {
     }
 
     private static func save(url: URL?, image: Image?, mirrored: Bool) async -> SavedArtwork? {
-        var artwork = image
-        if let url, let (data, _) = try? await URLSession.shared.data(from: url),
-            let downloaded = NSImage(data: data)
-        {
-            artwork = Image(nsImage: downloaded)
+        guard let folder = SharedArtwork.folder else { return nil }
+        var artwork: CGImage?
+        if let url, let (data, _) = try? await URLSession.shared.data(from: url) {
+            // Larger, for covers that aren't square
+            artwork = thumbnail(of: data, size: side * 2)
         }
-        guard let artwork, let folder = SharedArtwork.folder else { return nil }
-
-        // macOS may refuse an activity whose images are larger than it is.
-        let renderer = ImageRenderer(
-            content: artwork.resizable().scaledToFill()
-                .frame(width: 56, height: 56).clipped()
-                .scaleEffect(x: mirrored ? -1 : 1)
-        )
-        renderer.scale = 2
-        guard let bitmap = renderer.cgImage,
+        if artwork == nil, let image {
+            artwork = ImageRenderer(
+                content: image.resizable().scaledToFill().frame(width: side, height: side)
+            ).cgImage
+        }
+        guard let artwork, let bitmap = square(artwork, mirrored: mirrored),
             let png = NSBitmapImageRep(cgImage: bitmap)
                 .representation(using: .png, properties: [:])
         else { return nil }
@@ -76,6 +72,43 @@ final class LiveActivityArtwork {
             print("Could not save artwork: \(error)")
             return nil
         }
+    }
+
+    /// In pixels. macOS may refuse an activity whose images are larger than it is.
+    private nonisolated static let side: CGFloat = 112
+
+    /// Never decodes the whole picture.
+    nonisolated static func thumbnail(of data: Data, size: CGFloat) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(
+            source, 0,
+            [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: size,
+            ] as CFDictionary)
+    }
+
+    /// The middle of the image.
+    nonisolated static func square(_ image: CGImage, mirrored: Bool) -> CGImage? {
+        guard
+            let context = CGContext(
+                data: nil, width: Int(side), height: Int(side), bitsPerComponent: 8,
+                bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.interpolationQuality = .high
+        if mirrored {
+            context.translateBy(x: side, y: 0)
+            context.scaleBy(x: -1, y: 1)
+        }
+        let (width, height) = (CGFloat(image.width), CGFloat(image.height))
+        let scale = side / min(width, height)
+        context.draw(
+            image,
+            in: CGRect(
+                x: (side - width * scale) / 2, y: (side - height * scale) / 2,
+                width: width * scale, height: height * scale))
+        return context.makeImage()
     }
 
     /// The average color, where colorful pixels count more. A plain average
