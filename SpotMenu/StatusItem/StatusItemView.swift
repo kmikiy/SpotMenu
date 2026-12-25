@@ -50,27 +50,32 @@ struct StatusItemView: View {
                     let titleFirst = displayOptions.showTitleFirst
                     VStack(spacing: -2) {
                         if titleFirst ? displayOptions.showTitle : displayOptions.showArtist {
-                            Text(titleFirst ? model.title : model.artist)
-                                .font(.system(size: 10, weight: menuBarPreferencesModel.fontWeightCompactTop.fontWeight))
+                            label(titleFirst ? model.title : model.artist, 10, menuBarPreferencesModel.fontWeightCompactTop)
                         }
                         if titleFirst ? displayOptions.showArtist : displayOptions.showTitle {
-                            Text(titleFirst ? model.artist : model.title)
-                                .font(.system(size: 9, weight: menuBarPreferencesModel.fontWeightCompactBottom.fontWeight))
+                            label(titleFirst ? model.artist : model.title, 9, menuBarPreferencesModel.fontWeightCompactBottom)
                         }
                     }
 
                 } else {
-                    Text(
+                    label(
                         model.buildText(
                             displayOptions: displayOptions,
                             font: NSFont.systemFont(ofSize: 13),
-                        )
-                    )
-                    .font(.system(size: 13, weight: menuBarPreferencesModel.fontWeightNormal.fontWeight))
+                            truncates: !menuBarPreferencesModel.scrollLongText
+                        ), 13, menuBarPreferencesModel.fontWeightNormal)
                 }
 
             }
         }
+    }
+
+    private func label(_ text: String, _ size: CGFloat, _ weight: MenuBarFontWeight) -> some View {
+        Text(text)
+            .font(.system(size: size, weight: weight.fontWeight))
+            .scrolling(
+                text, font: .systemFont(ofSize: size, weight: weight.nsFontWeight),
+                isOn: menuBarPreferencesModel.scrollLongText)
     }
 }
 

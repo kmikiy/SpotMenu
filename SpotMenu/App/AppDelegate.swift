@@ -214,13 +214,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let (title, artist) = (playbackModel.title, playbackModel.artist)
         let text = playbackModel.isPlaying ? "\(title)|\(artist)" : ""
         let titleFirst = musicPlayerPreferencesModel.showTitleFirst
+        // Each step is an update for macOS to draw, so none for a closed card
+        let isOn = menuBarPreferencesModel.useLiveActivity
         let steps = LiveActivityLine.scrollSteps(
-            pill: menuBarPreferencesModel.scrollLongText
+            pill: isOn && menuBarPreferencesModel.scrollLongText
                 ? LiveActivityLine.order(
                     title: menuBarPreferencesModel.showTitle ? title : "",
                     artist: menuBarPreferencesModel.showArtist ? artist : "",
                     titleFirst: titleFirst) : [],
-            card: menuBarPreferencesModel.scrollLongCardText
+            card: isOn && menuBarPreferencesModel.scrollLongCardText
+                && LiveActivityScrubber.cardWindow() != nil
                 ? LiveActivityLine.order(title: title, artist: artist, titleFirst: titleFirst) : [])
         guard text != scroll.text || steps != scroll.steps else { return }
 

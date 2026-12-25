@@ -89,6 +89,12 @@ struct MenuBarPreferencesView: View {
                     Toggle("Hide Title When Paused", isOn: $model.hideTitleWhenPaused)
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
+                if !model.showsLiveActivity {
+                    Toggle(isOn: $model.scrollLongText) {
+                        Text("Scroll Long Titles and Artists")
+                        Text("When a song starts, and when you point at it.")
+                    }
+                }
             }
 
             if !model.showsLiveActivity {

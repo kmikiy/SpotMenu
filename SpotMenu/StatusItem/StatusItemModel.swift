@@ -70,7 +70,8 @@ class StatusItemModel: ObservableObject {
 
     func buildText(
         displayOptions: DisplayOptions,
-        font: NSFont
+        font: NSFont,
+        truncates: Bool = true
     ) -> String {
         let artistText = displayOptions.showArtist ? artist : nil
         let titleText = displayOptions.showTitle ? title : nil
@@ -82,6 +83,7 @@ class StatusItemModel: ObservableObject {
                 separator: (artistText != nil && titleText != nil) ? " - " : ""
             )
 
+        guard truncates else { return label }
         return truncateText(
             label,
             font: font,
