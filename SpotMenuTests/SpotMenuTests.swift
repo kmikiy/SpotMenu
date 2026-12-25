@@ -194,6 +194,38 @@ struct StatusItemTextTests {
         #expect(text(titleFirst: true) == "Title - Artist")
         #expect(text(artist: false, titleFirst: true) == "Title")
     }
+
+    @MainActor @Test func movingTextIsNotThinner() throws {
+        let view = MovingTextView(frame: NSRect(x: 0, y: 0, width: 60, height: 16))
+        view.appearance = NSAppearance(named: .darkAqua)
+        let font = NSFont.systemFont(ofSize: 13, weight: .medium)
+        view.show("Bohemian Rhapsody", font)
+        let picture = try #require(view.picture(width: 120, scale: 2))
+        #expect(picture.width == 540 && picture.height == 32)
+
+        func ink(_ draw: (CGContext) -> Void) -> Int {
+            var pixels = [UInt8](repeating: 0, count: 540 * 32 * 4)
+            let context = CGContext(
+                data: &pixels, width: 540, height: 32, bitsPerComponent: 8, bytesPerRow: 540 * 4,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            draw(context)
+            return stride(from: 3, to: pixels.count, by: 4).reduce(0) { $0 + Int(pixels[$1]) }
+        }
+        let unsmoothed = ink { context in
+            context.setShouldSmoothFonts(false)
+            context.scaleBy(x: 2, y: 2)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+            let text = NSAttributedString(
+                string: "Bohemian Rhapsody",
+                attributes: [.font: font, .foregroundColor: NSColor(white: 1, alpha: 0.85)])
+            for x in [0, 150] { text.draw(at: CGPoint(x: x, y: 0)) }
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        let ours = ink { $0.draw(picture, in: CGRect(x: 0, y: 0, width: 540, height: 32)) }
+        #expect(Double(ours) > Double(unsmoothed) * 1.1)
+    }
 }
 
 struct PopoverPlacementTests {
