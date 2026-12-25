@@ -72,9 +72,16 @@ final class LiveActivityManager {
         for old in NowPlaying.activities {
             Task { await old.end(nil, dismissalPolicy: .immediate) }
         }
+        // The menu bar item stands in while they are off in System Settings
+        let changes = authorization.activityEnablementUpdates
+        Task {
+            for await _ in changes {
+                NotificationCenter.default.post(name: .contentModelDidUpdate, object: nil)
+            }
+        }
     }
 
-    /// Cheap when nothing changed; AppDelegate calls it every second.
+    /// Cheap when nothing changed.
     func sync(_ state: NowPlayingState?, hidesWhenPaused: Bool) {
         if state?.isPlaying == true { playedAt = Date() }
         // Not at once, so that a pause in the open card can be undone there.
@@ -152,7 +159,11 @@ final class LiveActivityManager {
         isStarting = true
 
         Task {
-            defer { isStarting = false }
+            defer {
+                isStarting = false
+                // The song may have changed, or the menu bar item has to stand in
+                NotificationCenter.default.post(name: .contentModelDidUpdate, object: nil)
+            }
 
             // ponytail: only a "foreground" app may start an activity, and macOS
             // 27.3 counts any ordered-in window, even an off-screen 1x1 one. If

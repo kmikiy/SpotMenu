@@ -18,12 +18,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var eventMonitor: Any?
     var menuBarPreferencesModelCancellable: AnyCancellable?
     private var mediaKeysCancellable: AnyCancellable?
+    private var musicPlayerPreferencesModelCancellable: AnyCancellable?
     var isUsingCustomStatusView = false
     let liveActivityArtwork = LiveActivityArtwork()
     private let liveActivityScrubber = LiveActivityScrubber()
     private var scroll = (text: "", step: 0, steps: 0)
     private var scrolling: Task<Void, Error>?
     private var playedAt = Date.distantPast
+    private var nextUpdate: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -81,6 +83,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             musicPlayerPreferencesModel: musicPlayerPreferencesModel
         )
         popoverManager = PopoverManager(contentView: playbackView)
+        popoverManager.onChange = { [weak self] isShown in
+            self?.playbackModel.isWatched = isShown
+            self?.updateStatusItem()
+        }
 
         // Global event monitor to dismiss popover
         eventMonitor = NSEvent.addGlobalMonitorForEvents(matching: [
@@ -88,12 +94,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         ]) { [weak self] _ in
             self?.popoverManager.dismiss()
             self?.scrubLiveActivity()
-        }
-
-        // Update UI periodically
-        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) {
-            [weak self] _ in
-            MainActor.assumeIsolated { self?.updateStatusItem() }
+            self?.liveActivityMayOpen()
         }
 
         StatusItemConfigurator.configure(
@@ -114,10 +115,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { app in MainActor.assumeIsolated { MediaKeys.pin(to: app) } }
         updateStatusItem()
 
-        menuBarPreferencesModelCancellable = menuBarPreferencesModel
-            .objectWillChange.sink { [weak self] _ in
-                self?.updateStatusItem()
-            }
+        // Later, because both announce a change before they make it
+        menuBarPreferencesModelCancellable = menuBarPreferencesModel.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updateStatusItem() }
+        musicPlayerPreferencesModelCancellable = musicPlayerPreferencesModel.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.playbackModel.fetchInfo() }
 
         // Not during the tests: nobody could answer
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
@@ -263,6 +267,37 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// The song may have been moved in the player since the last fetch.
+    private func liveActivityMayOpen() {
+        guard menuBarPreferencesModel.useLiveActivity,
+            let screen = NSScreen.screens.first(where: {
+                NSMouseInRect(NSEvent.mouseLocation, $0.frame, false)
+            }), NSEvent.mouseLocation.y > screen.frame.maxY - 50
+        else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            guard LiveActivityScrubber.cardWindow() != nil else { return }
+            self.playbackModel.fetchInfo()
+        }
+    }
+
+    /// Only while something changes without anyone telling us: a pause hides things after
+    /// 3 seconds, and what an open card or popover holds back has to follow when it closes.
+    private func scheduleNextUpdate() {
+        nextUpdate?.invalidate()
+        nextUpdate = nil
+        guard
+            (-playedAt.timeIntervalSinceNow < 5 && !playbackModel.isPlaying)
+                || popoverManager.isShown
+                || (menuBarPreferencesModel.useLiveActivity
+                    && LiveActivityScrubber.cardWindow() != nil)
+        else { return }
+        nextUpdate = Timer.scheduledTimer(withTimeInterval: 1, repeats: false) {
+            [weak self] _ in
+            MainActor.assumeIsolated { self?.updateStatusItem() }
+        }
+        nextUpdate?.tolerance = 0.2
+    }
+
     private func syncLiveActivity() {
         guard #available(macOS 27.3, *) else { return }
 
@@ -347,6 +382,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func updateStatusItem() {
         syncLiveActivity()
         updateVisibility()
+        scheduleNextUpdate()
 
         // Update status item model first
         statusItemModel.artist = playbackModel.artist

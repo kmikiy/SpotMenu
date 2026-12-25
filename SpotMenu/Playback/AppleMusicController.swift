@@ -7,109 +7,58 @@ class AppleMusicController: MusicPlayerController {
     private var lastTitle: String?
     private var lastImage: NSImage?
 
+    private static let app = "com.apple.Music"
+
     func fetchNowPlayingInfo() -> PlaybackInfo? {
-        let script = """
-                tell application \"Music\"
-                    if it is running then
-                        set trackName to name of current track
-                        set artistName to artist of current track
-                        set durationSec to duration of current track
-                        set currentSec to player position
-                        set isPlayingState to (player state is playing)
-                        set volumeLevel to \"\"
-                        try
-                            set volumeLevel to sound volume
-                        end try
-                        return trackName & \"|||SEP|||\" & artistName & \"|||SEP|||\" & durationSec & \"|||SEP|||\" & currentSec & \"|||SEP|||\" & isPlayingState & \"|||SEP|||\" & volumeLevel
-                    else
-                        return \"NOT_RUNNING\"
-                    end if
-                end tell
-            """
+        func get(_ property: String, ofTrack: Bool = false) -> NSAppleEventDescriptor? {
+            PlayerEvent.get(property, ofTrack: ofTrack, from: Self.app)
+        }
+        guard let title = get("pnam", ofTrack: true)?.stringValue,
+            let artist = get("pArt", ofTrack: true)?.stringValue,
+            let state = get("pPlS")?.enumCodeValue
+        else { return nil }
 
-        guard let output = runAppleScript(script), output != "NOT_RUNNING"
-        else {
-            return nil
+        if artist != lastArtist || title != lastTitle {
+            // As large as the popover needs it; the original can be huge
+            lastImage = PlayerEvent.artwork(from: Self.app)
+                .flatMap { LiveActivityArtwork.thumbnail(of: $0, size: 600) }
+                .map { NSImage(cgImage: $0, size: .zero) }
+            lastArtist = artist
+            lastTitle = title
         }
 
-        let parts = output.components(separatedBy: "|||SEP|||")
-        if parts.count == 6 {
-            let artist = parts[1]
-            let title = parts[0]
-            let totalTime =
-                Double(parts[2].replacingOccurrences(of: ",", with: ".")) ?? 1
-            let currentTime =
-                Double(parts[3].replacingOccurrences(of: ",", with: ".")) ?? 0
-            let isPlaying =
-                parts[4].trimmingCharacters(in: .whitespacesAndNewlines)
-                == "true"
-            let volume = Int(
-                parts[5].trimmingCharacters(in: .whitespacesAndNewlines)
-            )
-
-            if artist != lastArtist || title != lastTitle {
-                lastImage = getCurrentTrackArtwork()
-                lastArtist = artist
-                lastTitle = title
-            }
-
-            return PlaybackInfo(
-                artist: artist,
-                title: title,
-                isPlaying: isPlaying,
-                imageURL: nil,
-                totalTime: totalTime,
-                currentTime: currentTime,
-                image: lastImage != nil ? Image(nsImage: lastImage!) : nil,
-                isLiked: nil,
-                longFormInfo: nil,
-                volume: volume
-            )
-        }
-
-        return nil
-    }
-
-    func getCurrentTrackArtwork() -> NSImage? {
-        let script = """
-            tell application \"Music\"
-                    if it is running then
-                        get data of artwork 1 of current track
-                    end if
-            end tell
-            """
-
-        var error: NSDictionary?
-        if let scriptObject = NSAppleScript(source: script) {
-            let output = scriptObject.executeAndReturnError(&error)
-            let data = output.data
-            return NSImage(data: data)
-        }
-
-        if let error = error {
-            print("AppleScript Error: \(error)")
-        }
-
-        return nil
+        // Radio has no length
+        let duration = get("pDur", ofTrack: true)?.doubleValue ?? 0
+        return PlaybackInfo(
+            artist: artist,
+            title: title,
+            isPlaying: state == PlayerEvent.code("kPSP"),
+            imageURL: nil,
+            totalTime: duration > 0 ? duration : 1,
+            currentTime: get("pPos")?.doubleValue ?? 0,
+            image: lastImage.map { Image(nsImage: $0) },
+            isLiked: nil,
+            longFormInfo: nil,
+            volume: get("pVol").map { Int($0.int32Value) }
+        )
     }
 
     func togglePlayPause() {
         let state = fetchNowPlayingInfo()?.isPlaying == true ? "pause" : "play"
-        _ = runAppleScript("tell application \"Music\" to \(state)")
+        PlayerEvent.command(state, "hook", state == "pause" ? "Paus" : "Play", to: Self.app)
     }
 
     func skipForward() {
-        _ = runAppleScript("tell application \"Music\" to next track")
+        PlayerEvent.command("next track", "hook", "Next", to: Self.app)
     }
 
     func skipBack() {
-        _ = runAppleScript("tell application \"Music\" to previous track")
+        PlayerEvent.command("previous track", "hook", "Prev", to: Self.app)
     }
 
     func updatePlaybackPosition(to seconds: Double) {
-        _ = runAppleScript(
-            "tell application \"Music\" to set player position to \(Int(seconds))"
-        )
+        PlayerEvent.set(
+            "pPos", to: NSAppleEventDescriptor(double: seconds.rounded(.down)), in: Self.app)
     }
 
     func openApp() {

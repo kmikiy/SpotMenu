@@ -96,6 +96,25 @@ struct ArtworkColorTests {
             of: image(NSColor(deviceRed: 0.2, green: 0.2, blue: 0.2, alpha: 1)))
         #expect(gray.saturation < 0.05)
     }
+
+    @Test func savesTheMiddleAndMirrorsIt() throws {
+        // Left half gray, right half blue, with the sides cut off
+        let wide = try #require(
+            CIContext().createCGImage(
+                CIImage(cgImage: image(NSColor(deviceRed: 0, green: 0, blue: 1, alpha: 1))),
+                from: CGRect(x: 0, y: 10, width: 40, height: 20)))
+        func saturation(atX x: CGFloat, mirrored: Bool) throws -> Double {
+            let square = try #require(LiveActivityArtwork.square(wide, mirrored: mirrored))
+            #expect(square.width == 112 && square.height == 112)
+            let part = try #require(
+                square.cropping(to: CGRect(x: x, y: 40, width: 20, height: 20)))
+            return LiveActivityArtwork.mainColor(of: part).saturation
+        }
+        #expect(try saturation(atX: 5, mirrored: false) < 0.1)
+        #expect(try saturation(atX: 85, mirrored: false) > 0.8)
+        #expect(try saturation(atX: 5, mirrored: true) > 0.8)
+        #expect(try saturation(atX: 85, mirrored: true) < 0.1)
+    }
 }
 
 struct LiveActivityPillTests {

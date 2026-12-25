@@ -25,49 +25,42 @@ class SpotifyController: MusicPlayerController {
         }
     }
 
-    func fetchNowPlayingInfo() -> PlaybackInfo? {
-        let script = """
-                tell application "Spotify"
-                    if it is running then
-                        set trackName to name of current track
-                        set artistName to artist of current track
-                        set albumName to album of current track
-                        set artworkUrl to artwork url of current track
-                        set durationSec to duration of current track
-                        set currentSec to player position
-                        set isPlayingState to (player state is playing)
-                        set trackId to id of current track
-                        set volumeLevel to ""
-                        try
-                            set volumeLevel to sound volume
-                        end try
-                        return trackName & "|||SEP|||" & artistName & "|||SEP|||" & artworkUrl & "|||SEP|||" & durationSec & "|||SEP|||" & currentSec & "|||SEP|||" & isPlayingState & "|||SEP|||" & trackId & "|||SEP|||" & albumName & "|||SEP|||" & volumeLevel
-                    else
-                        return "NOT_RUNNING"
-                    end if
-                end tell
-            """
+    private static let app = "com.spotify.client"
+    private var details: Details?
 
-        guard let output = runAppleScript(script), output != "NOT_RUNNING"
-        else {
-            return nil
+    /// What stays the same for a whole song, so it's only read once.
+    private struct Details {
+        let uri, title, artist, album, artworkURL: String
+        let duration: Double
+    }
+
+    private func currentDetails() -> Details? {
+        func text(_ property: String) -> String? {
+            PlayerEvent.get(property, ofTrack: true, from: Self.app)?.stringValue
         }
+        guard let uri = text("ID  ") else { return nil }
+        if let details, details.uri == uri { return details }
+        guard let title = text("pnam"), let artist = text("pArt"), let album = text("pAlb"),
+            let duration = PlayerEvent.get("pDur", ofTrack: true, from: Self.app)?.doubleValue
+        else { return nil }
+        let new = Details(
+            uri: uri, title: title, artist: artist, album: album,
+            artworkURL: text("aUrl") ?? "", duration: duration / 1000)
+        // The next song may have started in between, and the cover may come later
+        details = new.artworkURL.isEmpty || text("ID  ") != uri ? nil : new
+        return new
+    }
 
-        let parts = output.components(separatedBy: "|||SEP|||")
-        guard parts.count == 9 else { return nil }
+    func fetchNowPlayingInfo() -> PlaybackInfo? {
+        guard let details = currentDetails(),
+            let currentTime = PlayerEvent.get("pPos", from: Self.app)?.doubleValue,
+            let state = PlayerEvent.get("pPlS", from: Self.app)?.enumCodeValue
+        else { return nil }
 
-        let title = parts[0]
-        let artist = parts[1]
-        let totalTime = (Double(parts[3]) ?? 1000) / 1000.0
-        let currentTime =
-            Double(parts[4].replacingOccurrences(of: ",", with: ".")) ?? 0
-        let isPlaying =
-            parts[5].trimmingCharacters(in: .whitespacesAndNewlines) == "true"
-        let trackURI = parts[6].trimmingCharacters(in: .whitespacesAndNewlines)
-        let album = parts[7]
-        let volume = Int(
-            parts[8].trimmingCharacters(in: .whitespacesAndNewlines)
-        )
+        let (title, artist, album) = (details.title, details.artist, details.album)
+        let (trackURI, totalTime) = (details.uri, details.duration)
+        let isPlaying = state == PlayerEvent.code("kPSP")
+        let volume = PlayerEvent.get("pVol", from: Self.app).map { Int($0.int32Value) }
         let trackComponents = trackURI.components(separatedBy: ":")
         let trackID = trackComponents.last
         let trackType = trackComponents.count > 1 ? trackComponents[1] : nil
@@ -136,7 +129,7 @@ class SpotifyController: MusicPlayerController {
             title: title,
             isPlaying: isPlaying,
             // Spotify answers "missing value" for local files, which makes a valid URL.
-            imageURL: isLocalFile ? nil : URL(string: parts[2]),
+            imageURL: isLocalFile ? nil : URL(string: details.artworkURL),
             totalTime: totalTime,
             currentTime: min(currentTime, totalTime),
             image: isLocalFile
@@ -171,21 +164,20 @@ class SpotifyController: MusicPlayerController {
 
     func togglePlayPause() {
         let state = fetchNowPlayingInfo()?.isPlaying == true ? "pause" : "play"
-        _ = runAppleScript("tell application \"Spotify\" to \(state)")
+        PlayerEvent.command(state, "spfy", state == "pause" ? "Paus" : "Play", to: Self.app)
     }
 
     func skipForward() {
-        _ = runAppleScript("tell application \"Spotify\" to next track")
+        PlayerEvent.command("next track", "spfy", "Next", to: Self.app)
     }
 
     func skipBack() {
-        _ = runAppleScript("tell application \"Spotify\" to previous track")
+        PlayerEvent.command("previous track", "spfy", "Prev", to: Self.app)
     }
 
     func updatePlaybackPosition(to seconds: Double) {
-        _ = runAppleScript(
-            "tell application \"Spotify\" to set player position to \(Int(seconds))"
-        )
+        PlayerEvent.set(
+            "pPos", to: NSAppleEventDescriptor(double: seconds.rounded(.down)), in: Self.app)
     }
 
     func openApp() {
@@ -247,20 +239,9 @@ class SpotifyController: MusicPlayerController {
     }
 
     private func getCurrentTrackID() -> String? {
-        let script = """
-                tell application "Spotify"
-                    if it is running then
-                        return id of current track
-                    else
-                        return "NOT_RUNNING"
-                    end if
-                end tell
-            """
-        guard let trackURI = runAppleScript(script),
-            trackURI != "NOT_RUNNING"
-        else {
-            return nil
-        }
+        guard
+            let trackURI = PlayerEvent.get("ID  ", ofTrack: true, from: Self.app)?.stringValue
+        else { return nil }
         let components = trackURI.components(separatedBy: ":")
         lastTrackType = components.count > 1 ? components[1] : nil
         guard let trackID = components.last else { return nil }
