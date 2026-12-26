@@ -178,11 +178,7 @@ struct PlaybackView: View {
             .padding(.bottom, 24)
 
             VStack(spacing: 12) {
-                Text(musicPlayerPreferencesModel.showTitleFirst ? model.title : model.artist)
-                    .font(.title3)
-                    .foregroundColor(preferences.foregroundColor.color)
-                    .lineLimit(2)
-                    .padding(.horizontal)
+                label(musicPlayerPreferencesModel.showTitleFirst ? model.title : model.artist)
 
                 TransportButtons(
                     model: model, skipSize: 20, playSize: 40, area: 72, spacing: 33
@@ -190,11 +186,7 @@ struct PlaybackView: View {
                 .frame(width: 300, height: 100)
                 .foregroundColor(preferences.foregroundColor.color)
 
-                Text(musicPlayerPreferencesModel.showTitleFirst ? model.artist : model.title)
-                    .font(.title3)
-                    .foregroundColor(preferences.foregroundColor.color)
-                    .lineLimit(2)
-                    .padding(.horizontal)
+                label(musicPlayerPreferencesModel.showTitleFirst ? model.artist : model.title)
             }
 
             Spacer(minLength: 0)
@@ -271,6 +263,17 @@ struct PlaybackView: View {
         }
         .padding(.horizontal)
         .transition(.opacity)
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text)
+            .font(.title3)
+            .foregroundColor(preferences.foregroundColor.color)
+            .scrolling(
+                text, font: .preferredFont(forTextStyle: .title3),
+                color: NSColor(preferences.foregroundColor.color), isOn: preferences.scrollLongText)
+            .lineLimit(preferences.scrollLongText ? 1 : 2)
+            .padding(.horizontal)
     }
 
     private var adaptiveHoverTintColor: Color {

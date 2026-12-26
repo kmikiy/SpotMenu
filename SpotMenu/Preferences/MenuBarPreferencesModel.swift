@@ -211,6 +211,15 @@ class MenuBarPreferencesModel: ObservableObject {
         return showArtist || showTitle
     }
 
+    /// What goes away when nothing plays doesn't lose its text first.
+    func showsArtist(isPlaying: Bool) -> Bool {
+        showArtist && (isPlaying || hideWhenNotPlaying || !hideArtistWhenPaused)
+    }
+
+    func showsTitle(isPlaying: Bool) -> Bool {
+        showTitle && (isPlaying || hideWhenNotPlaying || !hideTitleWhenPaused)
+    }
+
     init() {
         let defaults = UserDefaults.standard
 

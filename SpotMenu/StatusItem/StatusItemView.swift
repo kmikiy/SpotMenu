@@ -47,13 +47,14 @@ struct StatusItemView: View {
 
             if displayOptions.showText {
                 if displayOptions.showCompact {
-                    let titleFirst = displayOptions.showTitleFirst
+                    let lines = LiveActivityLine.order(
+                        title: displayOptions.showTitle ? model.title : "",
+                        artist: displayOptions.showArtist ? model.artist : "",
+                        titleFirst: displayOptions.showTitleFirst)
                     VStack(spacing: -2) {
-                        if titleFirst ? displayOptions.showTitle : displayOptions.showArtist {
-                            label(titleFirst ? model.title : model.artist, 10, menuBarPreferencesModel.fontWeightCompactTop)
-                        }
-                        if titleFirst ? displayOptions.showArtist : displayOptions.showTitle {
-                            label(titleFirst ? model.artist : model.title, 9, menuBarPreferencesModel.fontWeightCompactBottom)
+                        label(lines[0], 10, menuBarPreferencesModel.fontWeightCompactTop)
+                        if lines.count > 1 {
+                            label(lines[1], 9, menuBarPreferencesModel.fontWeightCompactBottom)
                         }
                     }
 

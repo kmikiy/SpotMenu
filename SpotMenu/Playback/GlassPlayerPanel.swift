@@ -43,7 +43,14 @@ struct GlassPlayerPanel: View {
         return HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(top).font(.headline)
-                Text(bottom).font(.subheadline).opacity(0.85)
+                    .scrolling(
+                        top, font: .preferredFont(forTextStyle: .headline), color: NSColor(color),
+                        isOn: preferences.scrollLongText)
+                Text(bottom).font(.subheadline)
+                    .scrolling(
+                        bottom, font: .preferredFont(forTextStyle: .subheadline),
+                        color: NSColor(color), isOn: preferences.scrollLongText)
+                    .opacity(0.85)
             }
             .lineLimit(1)
             .help("\(top)\n\(bottom)")

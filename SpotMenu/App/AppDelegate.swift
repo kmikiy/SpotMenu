@@ -17,15 +17,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var preferencesWindow: NSWindow?
     var eventMonitor: Any?
     var menuBarPreferencesModelCancellable: AnyCancellable?
-    private var mediaKeysCancellable: AnyCancellable?
     private var musicPlayerPreferencesModelCancellable: AnyCancellable?
+    private var mediaKeysCancellable: AnyCancellable?
+    private var likeShortcutsCancellable: AnyCancellable?
     var isUsingCustomStatusView = false
     let liveActivityArtwork = LiveActivityArtwork()
     private let liveActivityScrubber = LiveActivityScrubber()
     private var scroll = (text: "", step: 0, steps: 0)
     private var scrolling: Task<Void, Error>?
-    private var playedAt = Date.distantPast
     private var nextUpdate: Timer?
+    private var resignedAt = Date.distantPast
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -108,6 +109,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         )
 
         setupKeyboardShortcuts()
+        // Or they keep their keys from other apps while the settings don't even show them
+        likeShortcutsCancellable = musicPlayerPreferencesModel.$likingEnabled
+            .combineLatest(playbackModel.$playerType)
+            .map { isOn, player in isOn && player == .spotify }
+            .removeDuplicates()
+            .sink { canLike in
+                let names: [KeyboardShortcuts.Name] = [.toggleLike, .likeTrack, .unlikeTrack]
+                if canLike { KeyboardShortcuts.enable(names) } else { KeyboardShortcuts.disable(names) }
+            }
         mediaKeysCancellable = musicPlayerPreferencesModel.$overridesMediaKeys
             .combineLatest(playbackModel.$playerType)
             .map { isOn, player in isOn ? player.bundleIdentifier : nil }
@@ -283,14 +293,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Only while something changes without anyone telling us: a pause hides things after
-    /// 3 seconds, and what an open card or popover holds back has to follow when it closes.
+    /// Only while something changes without anyone telling us: what an open card or popover
+    /// holds back has to follow when it closes.
     private func scheduleNextUpdate() {
         nextUpdate?.invalidate()
         nextUpdate = nil
         guard
-            (-playedAt.timeIntervalSinceNow < 5 && !playbackModel.isPlaying)
-                || popoverManager.isShown
+            popoverManager.isShown
                 || (menuBarPreferencesModel.useLiveActivity
                     && LiveActivityScrubber.cardWindow() != nil)
         else { return }
@@ -311,12 +320,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         scrollLongText()
 
         let isPlaying = playbackModel.isPlaying
-        let showsTitle =
-            menuBarPreferencesModel.showTitle
-            && (isPlaying || !menuBarPreferencesModel.hideTitleWhenPaused)
+        let showsTitle = menuBarPreferencesModel.showsTitle(isPlaying: isPlaying)
         let showsArtist =
-            menuBarPreferencesModel.showArtist && !playbackModel.artist.isEmpty
-            && (isPlaying || !menuBarPreferencesModel.hideArtistWhenPaused)
+            menuBarPreferencesModel.showsArtist(isPlaying: isPlaying)
+            && !playbackModel.artist.isEmpty
         let showsWaveform = menuBarPreferencesModel.showLiveActivityWaveform
         let scrollsText = menuBarPreferencesModel.scrollLongText
         manager.sync(
@@ -358,16 +365,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Hidden while the Live Activity stands in for it, or while nothing plays if
-    /// the user chose that. Not at once, so a pause in the open popover can be undone.
+    /// the user chose that. Not under an open popover, where a pause can be undone.
     nonisolated static func showsStatusItem(
         usesLiveActivity: Bool, hidesWhenNotPlaying: Bool,
-        idleFor: TimeInterval, isOpen: Bool
+        isPlaying: Bool, isOpen: Bool
     ) -> Bool {
-        !usesLiveActivity && !(hidesWhenNotPlaying && idleFor > 3 && !isOpen)
+        !usesLiveActivity && (!hidesWhenNotPlaying || isPlaying || isOpen)
     }
 
     private func updateVisibility() {
-        if playbackModel.isPlaying { playedAt = Date() }
         var usesLiveActivity = false
         if #available(macOS 27.3, *) {
             usesLiveActivity =
@@ -377,7 +383,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let show = Self.showsStatusItem(
             usesLiveActivity: usesLiveActivity,
             hidesWhenNotPlaying: menuBarPreferencesModel.hideWhenNotPlaying,
-            idleFor: Date().timeIntervalSince(playedAt),
+            isPlaying: playbackModel.isPlaying,
             isOpen: popoverManager.isShown)
         if statusItem.isVisible != show { statusItem.isVisible = show }
     }
@@ -386,6 +392,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         syncLiveActivity()
         updateVisibility()
         scheduleNextUpdate()
+        // Or it shrinks to the icon while it disappears
+        guard statusItem.isVisible else { return }
 
         // Update status item model first
         statusItemModel.artist = playbackModel.artist
@@ -411,7 +419,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationDidResignActive(_ notification: Notification) { resignedAt = Date() }
+
     @objc func togglePopover() {
+        // A click on the item makes macOS go to the last app, whose windows cover the settings
+        if preferencesWindow?.isVisible == true, -resignedAt.timeIntervalSinceNow < 1 {
+            NSApp.activate(ignoringOtherApps: true)
+        }
         popoverManager.toggle(relativeTo: statusItem.button)
     }
 

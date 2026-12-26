@@ -5,40 +5,60 @@ extension Text {
     /// Moves text that doesn't fit around once when it changes, and when the mouse is over it.
     ///
     /// Not all the time: the screen has to be drawn again for every step, which took macOS 9% to
-    /// 20% of a CPU core. Between the rounds this is a normal `Text`.
-    func scrolling(_ text: String, font: NSFont, isOn: Bool) -> some View {
-        modifier(Scrolling(text: text, font: font, isOn: isOn))
+    /// 20% of a CPU core. Between the rounds this is a normal `Text` that fades out at the end.
+    func scrolling(
+        _ text: String, font: NSFont, color: NSColor = .labelColor, isOn: Bool
+    ) -> some View {
+        modifier(Scrolling(text: text, font: font, color: color, isOn: isOn))
     }
 }
 
 private struct Scrolling: ViewModifier {
     let text: String
     let font: NSFont
+    let color: NSColor
     let isOn: Bool
     @State private var isMoving = false
 
     func body(content: Content) -> some View {
-        content
-            .opacity(isMoving ? 0 : 1)
-            .overlay {
-                if isOn {
-                    MovingText(text: text, font: font, isMoving: $isMoving)
+        if isOn {
+            let width = ceil((text as NSString).size(withAttributes: [.font: font]).width)
+            content
+                .fixedSize()
+                .opacity(isMoving ? 0 : 1)
+                .frame(minWidth: 0, maxWidth: width, alignment: .leading)
+                .overlay {
+                    MovingText(text: text, font: font, color: color, isMoving: $isMoving)
                         .accessibilityHidden(true)
                 }
-            }
+                .mask {
+                    GeometryReader { space in
+                        HStack(spacing: 0) {
+                            Color.black
+                            LinearGradient(
+                                colors: [.black, .clear], startPoint: .leading, endPoint: .trailing
+                            )
+                            .frame(width: width > space.size.width ? 16 : 0)
+                        }
+                    }
+                }
+        } else {
+            content
+        }
     }
 }
 
 private struct MovingText: NSViewRepresentable {
     let text: String
     let font: NSFont
+    let color: NSColor
     @Binding var isMoving: Bool
 
     func makeNSView(context: Context) -> MovingTextView { MovingTextView() }
 
     func updateNSView(_ view: MovingTextView, context: Context) {
         view.onChange = { isMoving = $0 }
-        view.show(text, font)
+        view.show(text, font, color)
     }
 
     static func dismantleNSView(_ view: MovingTextView, coordinator: ()) { view.stop() }
@@ -54,6 +74,7 @@ final class MovingTextView: NSView {
     var onChange: (_ isMoving: Bool) -> Void = { _ in }
     private var text = ""
     private var font = NSFont.systemFont(ofSize: 13)
+    private var color = NSColor.labelColor
     private var strip: CALayer?
     private var start: Timer?
 
@@ -74,17 +95,25 @@ final class MovingTextView: NSView {
 
     override func mouseEntered(with event: NSEvent) { move() }
 
-    /// The picture has the old colors and size.
-    override func viewDidChangeEffectiveAppearance() { stop() }
+    /// Not `stop()`: the menu bar announces this every time the picture appears in it.
+    override func viewDidChangeEffectiveAppearance() {
+        guard let strip, let window else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        strip.contents = picture(width: textWidth, scale: window.backingScaleFactor)
+        CATransaction.commit()
+    }
+
+    /// The picture has the old size.
     override func viewDidChangeBackingProperties() { stop() }
     override func setFrameSize(_ size: NSSize) {
         if size != frame.size { stop() }
         super.setFrameSize(size)
     }
 
-    func show(_ text: String, _ font: NSFont) {
-        guard text != self.text || font != self.font else { return }
-        (self.text, self.font) = (text, font)
+    func show(_ text: String, _ font: NSFont, _ color: NSColor = .labelColor) {
+        guard text != self.text || font != self.font || color != self.color else { return }
+        (self.text, self.font, self.color) = (text, font, color)
         stop()
         start?.invalidate()
         start = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
@@ -100,8 +129,12 @@ final class MovingTextView: NSView {
         DispatchQueue.main.async { if self.strip == nil { self.onChange(false) } }
     }
 
+    private var textWidth: CGFloat {
+        ceil((text as NSString).size(withAttributes: [.font: font]).width)
+    }
+
     private func move() {
-        let width = ceil((text as NSString).size(withAttributes: [.font: font]).width)
+        let width = textWidth
         guard strip == nil, let window, window.occlusionState.contains(.visible),
             bounds.width > 0, width > bounds.width,
             !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
@@ -152,7 +185,7 @@ final class MovingTextView: NSView {
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
         effectiveAppearance.performAsCurrentDrawingAppearance {
             let text = NSAttributedString(
-                string: text, attributes: [.font: font, .foregroundColor: NSColor.labelColor])
+                string: text, attributes: [.font: font, .foregroundColor: color])
             let y = ((bounds.height - text.size().height) / 2 * scale).rounded() / scale
             for x in [0, width + Self.gap] { text.draw(at: CGPoint(x: x, y: y)) }
         }

@@ -25,6 +25,16 @@ struct MusicPlayerPreferencesView: View {
                 )
             }
 
+            if MediaKeys.canPin {
+                Section {
+                    Toggle("Always Control the Music Player", isOn: $model.overridesMediaKeys)
+                } header: {
+                    Text("Media Keys")
+                } footer: {
+                    Text("Previous, play/pause and next go to your player, even while a browser plays.")
+                }
+            }
+
             if playbackModel.isLikingImplemented {
                 Section {
                     Toggle("Enable Track Liking", isOn: $model.likingEnabled)

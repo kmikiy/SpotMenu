@@ -4,19 +4,18 @@ import Testing
 
 struct StatusItemVisibilityTests {
     private func shows(
-        liveActivity: Bool = false, hides: Bool = true, idleFor: TimeInterval = 60,
+        liveActivity: Bool = false, hides: Bool = true, isPlaying: Bool = false,
         isOpen: Bool = false
     ) -> Bool {
         AppDelegate.showsStatusItem(
             usesLiveActivity: liveActivity, hidesWhenNotPlaying: hides,
-            idleFor: idleFor, isOpen: isOpen)
+            isPlaying: isPlaying, isOpen: isOpen)
     }
 
     @Test func hidesOnlyWhenAskedAndIdle() {
         #expect(shows(hides: false))
         #expect(!shows())
-        #expect(shows(idleFor: 0))  // playing
-        #expect(shows(idleFor: 2))  // just paused
+        #expect(shows(isPlaying: true))
     }
 
     @Test func staysWhileItsPopoverIsOpen() {
@@ -24,7 +23,7 @@ struct StatusItemVisibilityTests {
     }
 
     @Test func liveActivityStandsInForIt() {
-        #expect(!shows(liveActivity: true, hides: false, idleFor: 0))
+        #expect(!shows(liveActivity: true, hides: false, isPlaying: true))
     }
 }
 
@@ -430,7 +429,7 @@ struct HidingDefaultsTests {
         let defaults = UserDefaults.standard
         let keys = [
             "menuBar.useLiveActivity", "menuBar.hideLiveActivityWhenPaused",
-            "menuBar.hideArtistWhenPaused", "menuBar.hideTitleWhenPaused",
+            "menuBar.hideArtistWhenPaused", "menuBar.hideTitleWhenPaused", "menuBar.showArtist",
         ]
         let saved = keys.map { defaults.object(forKey: $0) }
         defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
@@ -442,10 +441,15 @@ struct HidingDefaultsTests {
         #expect(model.hideWhenNotPlaying && model.hideArtistWhenPaused && model.hideTitleWhenPaused)
         #expect(MenuBarPreferencesModel().hideWhenNotPlaying)
 
+        // It keeps its text while it goes away
+        model.showArtist = true
+        #expect(model.showsArtist(isPlaying: false))
+
         // A choice stays
         model.hideArtistWhenPaused = true
         model.useLiveActivity = false
         #expect(!model.hideWhenNotPlaying && model.hideArtistWhenPaused)
+        #expect(!model.showsArtist(isPlaying: false) && model.showsArtist(isPlaying: true))
         #expect(!MenuBarPreferencesModel().hideWhenNotPlaying)
     }
 }
