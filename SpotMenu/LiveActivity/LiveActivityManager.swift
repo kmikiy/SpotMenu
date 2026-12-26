@@ -83,9 +83,16 @@ final class LiveActivityManager {
 
     /// Cheap when nothing changed.
     func sync(_ state: NowPlayingState?, hidesWhenPaused: Bool) {
-        if state?.isPlaying == true { playedAt = Date() }
-        // Not at once, so that a pause in the open card can be undone there.
+        let isPlaying = state?.isPlaying == true
+        // The last sync may be long ago, and `shown` is what it left
+        if isPlaying || shown?.isPlaying == true { playedAt = Date() }
+        // Not at once, like the Live Activities of macOS
         let isHidden = hidesWhenPaused && Date().timeIntervalSince(playedAt) > 3
+        if hidesWhenPaused, !isPlaying, !isHidden {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.1) {
+                NotificationCenter.default.post(name: .contentModelDidUpdate, object: nil)
+            }
+        }
         let wanted = LiveActivityStep.wanted(
             state, shown: shown, isHidden: isHidden,
             isOpen: LiveActivityScrubber.cardWindow() != nil)

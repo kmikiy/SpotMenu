@@ -57,23 +57,8 @@ struct PreferencesView: View {
                 // Extra space for traffic lights
                 Color.clear.frame(height: 8)
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                // Quit button at bottom of sidebar
-                VStack(spacing: 0) {
-                    Divider()
-                    Button(action: {
-                        NSApp.terminate(nil)
-                    }) {
-                        Label("Quit SpotMenu", systemImage: "power")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                    }
-                    .buttonStyle(.plain)
-                    .keyboardShortcut("q", modifiers: [.command])
-                }
-                .background(Color(nsColor: .windowBackgroundColor))
-            }
+            // The Live Activity has no menu for this
+            .safeAreaInset(edge: .bottom, spacing: 0) { quitButton.padding(12) }
         } detail: {
             if let selectedSection = selectedSection {
                 detailView(for: selectedSection)
@@ -111,10 +96,25 @@ struct PreferencesView: View {
     }
 
     @ViewBuilder
+    private var quitButton: some View {
+        let button = Button { NSApp.terminate(nil) } label: {
+            Label("Quit SpotMenu", systemImage: "power").frame(maxWidth: .infinity)
+        }
+        .controlSize(.large)
+        if #available(macOS 26, *) {
+            button.buttonStyle(.glass)
+        } else {
+            button.buttonStyle(.bordered)
+        }
+    }
+
+    @ViewBuilder
     private func detailView(for section: PreferencesSection) -> some View {
         switch section {
         case .general:
-            GeneralPreferencesView(musicPlayerPreferencesModel: musicPlayerPreferencesModel)
+            GeneralPreferencesView(
+                musicPlayerPreferencesModel: musicPlayerPreferencesModel,
+                playbackModel: playbackModel)
         case .player:
             MusicPlayerPreferencesView(
                 model: musicPlayerPreferencesModel,

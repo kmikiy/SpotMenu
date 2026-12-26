@@ -157,7 +157,10 @@ class PlaybackModel: ObservableObject {
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
+                self?.followRunningPlayer()
                 self?.fetchInfo()
+                // They may still report the old state right after
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self?.fetchInfo() }
             }
         }
 
@@ -171,6 +174,7 @@ class PlaybackModel: ObservableObject {
                 as? NSRunningApplication
             guard ["com.spotify.client", "com.apple.Music"].contains(app?.bundleIdentifier)
             else { return }
+            self?.followRunningPlayer()
             self?.fetchInfo()
         }
 
@@ -239,6 +243,14 @@ class PlaybackModel: ObservableObject {
         controller = newController
         playerType = newType
         fetchInfo()
+    }
+
+    /// "Automatic" also means the player that is opened later.
+    private func followRunningPlayer() {
+        guard preferences.preferredMusicApp == .automatic else { return }
+        let (newController, newType) = Self.selectController(
+            for: .automatic, preferences: preferences)
+        if newType != playerType { (controller, playerType) = (newController, newType) }
     }
 
     private static func selectController(
@@ -447,6 +459,7 @@ class PlaybackModel: ObservableObject {
             self.image = nil
             self.longFormInfo = nil
             self.volume = nil
+            self.notifyModelUpdate()
         }
     }
 

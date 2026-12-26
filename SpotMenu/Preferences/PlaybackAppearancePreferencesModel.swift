@@ -44,15 +44,6 @@ class PlaybackAppearancePreferencesModel: ObservableObject {
         }
     }
 
-    @Published var likingEnabled: Bool {
-        didSet {
-            UserDefaults.standard.set(
-                likingEnabled,
-                forKey: "playback.likingEnabled"
-            )
-        }
-    }
-
     @Published var showVolumeControl: Bool {
         didSet {
             UserDefaults.standard.set(
@@ -60,6 +51,10 @@ class PlaybackAppearancePreferencesModel: ObservableObject {
                 forKey: "playback.showVolumeControl"
             )
         }
+    }
+
+    @Published var scrollLongText: Bool {
+        didSet { UserDefaults.standard.set(scrollLongText, forKey: "playback.scrollLongText") }
     }
 
     @Published var design: Design {
@@ -131,10 +126,9 @@ class PlaybackAppearancePreferencesModel: ObservableObject {
         hoverTintOpacity =
             defaults.object(forKey: "playback.hoverTintOpacity") as? Double
             ?? 0.3
-        likingEnabled =
-            defaults.object(forKey: "playback.likingEnabled") as? Bool ?? true
         showVolumeControl =
             defaults.object(forKey: "playback.showVolumeControl") as? Bool ?? true
+        scrollLongText = defaults.bool(forKey: "playback.scrollLongText")
         design =
             defaults.string(forKey: "playback.design").flatMap(Design.init) ?? .liquidGlass
         panelPosition =

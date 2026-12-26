@@ -4,6 +4,7 @@ import SwiftUI
 
 struct GeneralPreferencesView: View {
     @ObservedObject var musicPlayerPreferencesModel: MusicPlayerPreferencesModel
+    @ObservedObject var playbackModel: PlaybackModel
     private var updater: SPUUpdater { UpdaterManager.shared.updater }
     @State private var automaticallyChecksForUpdates = false
     @State private var automaticallyDownloadsUpdates = false
@@ -17,6 +18,14 @@ struct GeneralPreferencesView: View {
                 Picker("Show First", selection: $musicPlayerPreferencesModel.showTitleFirst) {
                     Text("Artist").tag(false)
                     Text("Title").tag(true)
+                }
+                if playbackModel.playerType == .spotify {
+                    Picker(
+                        "Podcasts and Audiobooks",
+                        selection: $musicPlayerPreferencesModel.longFormTitleStyle
+                    ) {
+                        ForEach(LongFormTitleStyle.allCases) { Text($0.displayName).tag($0) }
+                    }
                 }
             } header: {
                 Text("Artist and Title")
@@ -130,5 +139,7 @@ struct LoginItemSection: View {
 }
 
 #Preview {
-    GeneralPreferencesView(musicPlayerPreferencesModel: MusicPlayerPreferencesModel())
+    GeneralPreferencesView(
+        musicPlayerPreferencesModel: MusicPlayerPreferencesModel(),
+        playbackModel: PlaybackModel(preferences: MusicPlayerPreferencesModel()))
 }

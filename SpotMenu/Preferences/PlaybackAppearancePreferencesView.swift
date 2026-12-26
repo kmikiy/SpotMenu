@@ -51,6 +51,13 @@ struct PlaybackAppearancePreferencesView: View {
                 }
             }
 
+            Section("Text") {
+                Toggle(isOn: $model.scrollLongText) {
+                    Text("Scroll Long Titles and Artists")
+                    Text("When you open it, when a song starts, and when you point at it.")
+                }
+            }
+
             Section {
                 Toggle("Show Volume Control", isOn: $model.showVolumeControl)
             } header: {

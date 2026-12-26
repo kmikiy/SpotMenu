@@ -35,17 +35,11 @@ class StatusItemModel: ObservableObject {
 
         let showCompact = menuBarPreferencesModel.compactView
 
-        let isPaused = !isPlaying
-
         let showArtist =
-            menuBarPreferencesModel.showArtist
-            && !(menuBarPreferencesModel.hideArtistWhenPaused && isPaused)
-            && !artist.isEmpty
+            menuBarPreferencesModel.showsArtist(isPlaying: isPlaying) && !artist.isEmpty
 
         let showTitle =
-            menuBarPreferencesModel.showTitle
-            && !(menuBarPreferencesModel.hideTitleWhenPaused && isPaused)
-            && !title.isEmpty
+            menuBarPreferencesModel.showsTitle(isPlaying: isPlaying) && !title.isEmpty
 
         let hasTextContent = !artist.isEmpty || !title.isEmpty
         let isTextDisplayEnabled = showArtist || showTitle
