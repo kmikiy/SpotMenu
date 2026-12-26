@@ -176,7 +176,7 @@ article {
   box-shadow: 0 26px 50px -14px rgb(5 60 60 / 0.45);
 }
 
-.also { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 56px; color: var(--soft); }
+.also { display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px; margin-top: 56px; color: var(--soft); }
 .also strong { display: block; margin-bottom: 4px; color: var(--ink); font-weight: 600; }
 
 .start { background: var(--tint); border-block: 1px solid var(--line); }

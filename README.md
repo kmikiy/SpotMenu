@@ -28,7 +28,8 @@ SpotMenu is signed and notarized by Apple, and keeps itself up to date. It needs
 | Opens from the song in the menu bar | Comes and goes with your music |
 
 - **Two designs for the popover.** Liquid Glass, with controls you can drag to the top, middle or bottom, or the original one.
-- **A menu bar item that fits.** Show the title, the artist or both, in one line or two, with the width you choose.
+- **A menu bar item that fits.** Show the title, the artist or both, in one line or two, with the width you choose. Long titles can scroll.
+- **Media keys** that always control your music, even while a video plays in your browser.
 - **Keyboard shortcuts** for playing, skipping and liking, in every app.
 - **Likes** that go straight to your Spotify library. They need [a short setup](#liking-songs).
 - **Podcasts and audiobooks** with their episodes and chapters.
